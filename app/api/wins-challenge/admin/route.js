@@ -1,8 +1,7 @@
 import {
   adminAuthorized,
   drawingAuthConfigured,
-  issueAdminToken,
-  passwordAuthorized,
+  resolvePasswordLogin,
 } from '../../../../lib/wins-admin';
 import { clientIp, originAllowed } from '../../../../lib/request-guard';
 
@@ -38,17 +37,12 @@ export async function POST(request) {
   } catch {
     return Response.json({ error: 'That login did not work.' }, { status: 401 });
   }
-  const email = typeof body?.email === 'string' ? body.email : '';
-  const password = typeof body?.password === 'string' ? body.password : '';
-  if (email || password) {
-    if (!passwordAuthorized(email, password)) {
-      return Response.json({ error: 'That login did not work.' }, { status: 401 });
-    }
-    const token = issueAdminToken(email);
-    if (!token) {
-      return Response.json({ error: 'That login did not work.' }, { status: 401 });
-    }
-    return Response.json({ ok: true, token }, { headers: { 'Cache-Control': 'no-store' } });
+  const login = resolvePasswordLogin(body);
+  if (login) {
+    return Response.json(login.body, {
+      status: login.status,
+      headers: { 'Cache-Control': 'no-store' },
+    });
   }
   if (!adminAuthorized(body?.key)) {
     return Response.json({ error: 'That key did not work.' }, { status: 401 });

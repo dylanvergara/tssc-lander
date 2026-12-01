@@ -6596,7 +6596,11 @@
     },
     {
       "month": "2026-11",
-      "winner": null,
+      "winner": {
+        "name": "Michael",
+        "avatarUrl": "https://app.circle.so/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCSmgvL2dzPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--68f4a6a3dac7ef9167672d62e299bd371053337f/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaDdDRG9MWm05eWJXRjBTU0lJY0c1bkJqb0dSVlE2RkhKbGMybDZaVjkwYjE5c2FXMXBkRnNIYVFJc0FXa0NMQUU2Q25OaGRtVnlld1k2Q25OMGNtbHdWQT09IiwiZXhwIjpudWxsLCJwdXIiOiJ2YXJpYXRpb24ifX0=--86d5a93b1fb9d9a40ce4e61c041294c46ab790a5/Profile.png",
+        "sourceUrl": null
+      },
       "tally": [
         {
           "memberId": "60615094",
@@ -7061,7 +7065,8 @@
       "June 2026 and July 2026 have final leaderboards and wheel-spin posts but no found winner announcement.",
       "October 2026 wheel spin scheduled 2026-11-03 evening CT; winner not announced at generation time.",
       "Display names are first name + last initial only.",
-      "November 2026 final tally corrected after Athar I.'s double tag was removed: 23 members, 160 entries, 42 posts. Post 38918464 kept Commission Earned (4); the Life Changer tag was the duplicate. Each entry is the highest point topic on a Wins Channel post from November 1 through November 30, America/Chicago. Entry points add up to each member total."
+      "November 2026 final tally corrected after Athar I.'s double tag was removed: 23 members, 160 entries, 42 posts. Post 38918464 kept Commission Earned (4); the Life Changer tag was the duplicate. Each entry is the highest point topic on a Wins Channel post from November 1 through November 30, America/Chicago. Entry points add up to each member total.",
+      "November 2026 winner is Michael, called from the live spin. Not inferred from the leaderboard. Prize stays 72x40 whiteboard + $50 Best Buy card."
     ]
   }
 }

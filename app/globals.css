@@ -1656,7 +1656,12 @@ div.wc-hist__open:hover { border-color: var(--border-lt); }
 .wc-modal__month { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(182,205,222,0.75); margin-bottom: 8px; }
 .wc-modal__points { font-size: 15px; font-weight: 600; color: rgba(255,255,255,0.82); margin-bottom: 4px; }
 .wc-modal__card .wc-chips { justify-content: center; margin: 12px 0 4px; }
+.wc-modal__mark {
+  display: block; height: 24px; width: auto; margin: 0 auto 10px; border-radius: 4px;
+}
 .wc-modal__note { font-size: 13px; line-height: 1.6; color: rgba(255,255,255,0.48); margin: 14px 0 16px; }
+.wc-modal__note span { display: block; }
+.wc-modal__note span + span { margin-top: 4px; }
 .wc-modal__actions { display: flex; flex-direction: column; gap: 10px; }
 .wc-btn-ghost {
   display: block; width: 100%; padding: 16px 28px; text-align: center;
