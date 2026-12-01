@@ -1420,16 +1420,21 @@ body:has(.tpt-page) > .formkit-form { margin: 0 auto !important; display: block 
 .wc-spin:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }
 
 .wc-legend {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  display: flex; flex-wrap: nowrap; align-items: center;
   gap: 6px; list-style: none; width: 100%;
-  margin: 0 0 18px; padding: 0;
+  margin: 0 0 18px; padding: 0 22px 0 0;
+  overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
 }
+.wc-legend::-webkit-scrollbar { display: none; }
 .wc-legend__item {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  flex: 1 1 calc(50% - 6px); min-width: max-content; max-width: 100%;
+  flex: 0 0 auto; min-width: max-content;
   padding: 5px 8px 5px 10px; border-radius: 100px; white-space: nowrap;
   background: rgba(182,205,222,0.08); border: 1px solid rgba(182,205,222,0.18);
-  font-size: 10px; font-weight: 700; letter-spacing: 0;
+  font-size: 11px; font-weight: 700; letter-spacing: 0;
   color: rgba(255,255,255,0.88);
 }
 .wc-legend__name { letter-spacing: 0; }
@@ -1675,10 +1680,21 @@ div.wc-hist__open:hover { border-color: var(--border-lt); }
 @media (min-width: 700px) {
   .wc-modal { align-items: center; padding: 24px; }
 }
-@media (min-width: 720px) {
-  .wc-legend { justify-content: flex-start; }
-  .wc-legend__item { flex: 0 1 auto; font-size: 12px; padding: 6px 8px 6px 10px; }
-  .wc-legend__pts { font-size: 12px; min-width: 22px; height: 22px; padding: 0 6px; }
+@media (min-width: 768px) {
+  .wc-legend {
+    gap: 4px; padding: 0; overflow: visible;
+    -webkit-mask-image: none; mask-image: none;
+  }
+  .wc-legend__item {
+    flex: 1 1 auto; min-width: max-content; justify-content: center;
+    gap: 3px; padding: 3px 5px; font-size: 9px;
+  }
+  .wc-legend__pts { font-size: 9px; min-width: 15px; height: 15px; padding: 0 3px; }
+}
+@media (min-width: 960px) {
+  .wc-legend { gap: 6px; }
+  .wc-legend__item { font-size: 11px; gap: 5px; padding: 5px 8px; }
+  .wc-legend__pts { font-size: 11px; min-width: 18px; height: 18px; padding: 0 5px; }
 }
 @media (min-width: 900px) {
   .wc-wrap { padding: 4px 32px 48px; }
