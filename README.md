@@ -54,11 +54,12 @@ The signup slot is `components/srotd/SrotdSignup.js`. It mounts Dylan's Beehiiv 
 
 The page treats the current month as the `YYYY-MM` key in America/Chicago when that month is in the file. Otherwise it uses the latest month in the file. The wheel lists months that do not have a winner yet. Visitors can look. Only an admin can spin, mark someone not present, or lock the final winner.
 
-Open `/wins-challenge?admin=YOUR_KEY` once. If `WINS_ADMIN_KEY` matches, the key is saved in localStorage and the query string is removed. After a spin, **Not present - spin again** drops that person from this drawing and spins again. **Final winner** locks the month. Both are written to Vercel Blob (`wins-challenge/drawings.json`) with a timestamp, so a reload or another device sees the same log. History shows `Winner: X. Picked but not present: A, B.`
+Open `/wins-challenge?admin=YOUR_KEY` once. If `WINS_ADMIN_KEY` matches, the key is saved in localStorage and the query string is removed. The page also has an email and password sign-in. That checks `WINS_ADMIN_USERS` and stores a 30-day token, not the password. After a spin, **Not present - spin again** drops that person from this drawing and spins again. **Final winner** locks the month. Both are written to Vercel Blob (`wins-challenge/drawings.json`) with a timestamp, so a reload or another device sees the same log. History shows `Winner: X. Picked but not present: A, B.`
 
 Env vars for the Vercel project:
 
-- `WINS_ADMIN_KEY`: shared secret for the drawing buttons.
+- `WINS_ADMIN_KEY`: shared secret for the drawing buttons. Still works on its own.
+- `WINS_ADMIN_USERS`: optional JSON list. Each item is `{"email":"carolyn@serialsales.co","hash":"scrypt$<salt hex>$<hash hex>"}`. Emails are matched in lowercase. Build the hash with `printf '%s' 'the-password' | node scripts/hash-wins-password.mjs`. Do not commit the hash or the password.
 - `BLOB_READ_WRITE_TOKEN`: from a Blob store connected to the project. A connected private store may set `BLOB_STORE_ID` instead and use Vercel OIDC. Reads and writes use private access unless `BLOB_ACCESS=public`.
 
 Names in the file must be first name plus last initial (`Alex P.`). A single first name is fine when that is all Circle has (`Billie`). The page shortens anything longer before it renders. Drawing names are stored the same way.

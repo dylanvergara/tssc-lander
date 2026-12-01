@@ -350,6 +350,9 @@ export default function WinsChallenge({ data }) {
   const [admin, setAdmin] = useState(false);
   const [adminReady, setAdminReady] = useState(false);
   const [adminError, setAdminError] = useState('');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [respin, setRespin] = useState(false);
@@ -518,6 +521,34 @@ export default function WinsChallenge({ data }) {
       spinBtnRef.current?.focus();
     };
   }, [winner]);
+
+  async function signIn(event) {
+    event.preventDefault();
+    if (signingIn) return;
+    setSigningIn(true);
+    setAdminError('');
+    try {
+      const res = await fetch('/api/wins-challenge/admin', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok || !payload.token) {
+        setAdmin(false);
+        setAdminError(payload.error || 'That login did not work.');
+        setSigningIn(false);
+        return;
+      }
+      window.localStorage.setItem(ADMIN_STORAGE, payload.token);
+      setLoginPassword('');
+      setAdmin(true);
+      setAdminError('');
+    } catch {
+      setAdminError('That login did not work.');
+    }
+    setSigningIn(false);
+  }
 
   function selectMonth(key) {
     if (spinningRef.current) return;
@@ -688,6 +719,38 @@ export default function WinsChallenge({ data }) {
             <h2 className="wc-h2">{admin ? 'Spin the wheel' : 'The odds'}</h2>
             <p className="wc-help">Months with a locked winner are not on this list.</p>
             {adminError && <p className="wc-save-error">{adminError}</p>}
+
+            {adminReady && !admin && (
+              <form className="wc-login" onSubmit={signIn}>
+                <label className="wc-select-label" htmlFor={`${selectId}-email`}>Email</label>
+                <input
+                  id={`${selectId}-email`}
+                  className="wc-field"
+                  type="email"
+                  name="email"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={loginEmail}
+                  onChange={(event) => setLoginEmail(event.target.value)}
+                  required
+                />
+                <label className="wc-select-label" htmlFor={`${selectId}-password`}>Password</label>
+                <input
+                  id={`${selectId}-password`}
+                  className="wc-field"
+                  type="password"
+                  name="password"
+                  autoComplete="current-password"
+                  value={loginPassword}
+                  onChange={(event) => setLoginPassword(event.target.value)}
+                  required
+                />
+                <button className="btn-brand" type="submit" disabled={signingIn}>
+                  {signingIn ? 'Signing in' : 'Sign in'}
+                </button>
+              </form>
+            )}
 
             <label className="wc-select-label" htmlFor={selectId}>Month</label>
             <select
