@@ -1,6 +1,6 @@
 import { getWinsRaw } from '../../../../lib/wins-challenge';
 import { adminAuthorized } from '../../../../lib/wins-admin';
-import { applyOutcome } from '../../../../lib/wins-drawings';
+import { applyAssignment, applyOutcome } from '../../../../lib/wins-drawings';
 import { updateDrawings } from '../../../../lib/wins-store';
 import { clientIp, originAllowed } from '../../../../lib/request-guard';
 import { displayName, safeHttpsUrl } from '../../../../lib/wins-format';
@@ -42,29 +42,46 @@ export async function POST(request) {
   const monthKey = typeof body?.month === 'string' ? body.month : '';
   const action = body?.action;
   const memberId = body?.memberId == null ? '' : String(body.memberId);
-  if (!/^\d{4}-\d{2}$/.test(monthKey) || (action !== 'absent' && action !== 'final') || !memberId) {
+  const assigning = action === 'assign';
+  if (!/^\d{4}-\d{2}$/.test(monthKey) || (action !== 'absent' && action !== 'final' && !assigning)) {
     return fail(400, 'Bad request.');
   }
+  if (!assigning && !memberId) return fail(400, 'Bad request.');
 
   const raw = getWinsRaw();
   const month = (raw.months || []).find((item) => item.month === monthKey);
   if (!month) return fail(404, 'That month is not on the board.');
-  const member = (month.tally || []).find((item) => String(item.memberId) === memberId);
-  if (!member) return fail(400, 'That member is not on this month.');
+  const member = memberId
+    ? (raw.months || []).flatMap((item) => item.tally || []).find((item) => String(item.memberId) === memberId)
+    : null;
+  if (memberId && !member) return fail(400, 'That member is not on the board.');
+  if (!assigning && !(month.tally || []).some((item) => String(item.memberId) === memberId)) {
+    return fail(400, 'That member is not on this month.');
+  }
 
   const at = new Date().toISOString();
+  const person = member
+    ? {
+        memberId: String(member.memberId),
+        name: displayName(member.name),
+        avatarUrl: safeHttpsUrl(member.avatarUrl),
+      }
+    : null;
   try {
     const drawings = await updateDrawings((current) => {
-      const result = applyOutcome(current, {
-        month,
-        action,
-        member: {
-          memberId: String(member.memberId),
-          name: displayName(member.name),
-          avatarUrl: safeHttpsUrl(member.avatarUrl),
-        },
-        at,
-      });
+      const result = assigning
+        ? applyAssignment(current, {
+            monthKey,
+            member: person,
+            prize: typeof body?.prize === 'string' ? body.prize : undefined,
+            at,
+          })
+        : applyOutcome(current, {
+            month,
+            action,
+            member: person,
+            at,
+          });
       if (!result.ok) {
         const error = new Error(result.error);
         error.status = result.status;

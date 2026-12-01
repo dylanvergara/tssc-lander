@@ -330,6 +330,72 @@ function MoneyRain() {
   return <canvas ref={ref} className="wc-bills" aria-hidden="true" />;
 }
 
+function Confetti() {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const colors = ['#b6cdde', '#7fa8c0', '#f7f7f5', '#ffffff', '#d5e5ef'];
+    const bits = Array.from({ length: 70 }, () => ({
+      x: width * (0.15 + Math.random() * 0.7),
+      y: height * 0.42,
+      vx: (Math.random() - 0.5) * 9,
+      vy: -(3 + Math.random() * 7),
+      g: 0.12 + Math.random() * 0.06,
+      w: 6 + Math.random() * 6,
+      h: 3 + Math.random() * 4,
+      rot: Math.random() * Math.PI,
+      vr: (Math.random() - 0.5) * 0.2,
+      color: colors[Math.floor(Math.random() * colors.length)],
+    }));
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now) => {
+      const t = (now - start) / 1000;
+      ctx.clearRect(0, 0, width, height);
+      const fade = t < 0.12 ? t / 0.12 : Math.max(0, 1 - (t - 1.8) / 0.7);
+      let alive = false;
+      for (const bit of bits) {
+        bit.vy += bit.g;
+        bit.x += bit.vx;
+        bit.y += bit.vy;
+        bit.rot += bit.vr;
+        if (fade <= 0 || bit.y > height + 20) continue;
+        alive = true;
+        ctx.save();
+        ctx.translate(bit.x, bit.y);
+        ctx.rotate(bit.rot);
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = bit.color;
+        ctx.fillRect(-bit.w / 2, -bit.h / 2, bit.w, bit.h);
+        ctx.restore();
+      }
+      if (alive && t < 2.8) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  return <canvas ref={ref} className="wc-bills" aria-hidden="true" />;
+}
+
+function ordinal(n) {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  if (n % 10 === 1) return `${n}st`;
+  if (n % 10 === 2) return `${n}nd`;
+  if (n % 10 === 3) return `${n}rd`;
+  return `${n}th`;
+}
+
 export default function WinsChallenge({ data }) {
   const selectId = useId();
   const noteId = useId();
@@ -357,6 +423,10 @@ export default function WinsChallenge({ data }) {
   const [saveError, setSaveError] = useState('');
   const [respin, setRespin] = useState(false);
   const [shuffled, setShuffled] = useState(null);
+  const [spins, setSpins] = useState([]);
+  const [reveal, setReveal] = useState(null);
+  const [editor, setEditor] = useState(null);
+  const [editorError, setEditorError] = useState('');
 
   const spinningRef = useRef(false);
   const rotRef = useRef(0);
@@ -392,6 +462,21 @@ export default function WinsChallenge({ data }) {
   const selectedTotal = (selected?.tally || []).reduce((sum, member) => sum + member.points, 0);
   const currentTotal = (current?.tally || []).reduce((sum, member) => sum + member.points, 0);
   const history = useMemo(() => [...months].reverse(), [months]);
+  const directory = useMemo(() => {
+    const map = new Map();
+    for (const month of data.months || []) {
+      for (const member of month.tally || []) {
+        const memberId = String(member.memberId || '');
+        if (!memberId || map.has(memberId)) continue;
+        map.set(memberId, {
+          memberId,
+          name: member.name,
+          avatarUrl: member.avatarUrl,
+        });
+      }
+    }
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [data.months]);
   const absentIds = useMemo(
     () => new Set((selected?.absent || []).map((person) => person.memberId)),
     [selected],
@@ -522,6 +607,96 @@ export default function WinsChallenge({ data }) {
     };
   }, [winner]);
 
+  function openReveal(month) {
+    if (!month?.winner) return;
+    setReveal({
+      name: month.winner.name,
+      avatarUrl: month.winner.avatarUrl,
+      label: month.label,
+      prize: month.prize || '',
+    });
+  }
+
+  function openEditor(month) {
+    const match = directory.find((member) => member.name === month.winner?.name);
+    setEditorError('');
+    setEditor({
+      month: month.month,
+      label: month.label,
+      prize: month.prize || '',
+      memberId: match?.memberId || '',
+      hadWinner: Boolean(month.winner),
+      currentName: month.winner?.name || '',
+      query: '',
+    });
+  }
+
+  async function saveAssignment({ monthKey, label, member, prize, hadWinner, currentName }) {
+    if (saving || !data.storageReady) return;
+    if (hadWinner && member && member.name !== currentName) {
+      const ok = window.confirm(`Replace ${currentName} as the ${label} winner with ${member.name}?`);
+      if (!ok) return;
+    }
+    setSaving(true);
+    setEditorError('');
+    setSaveError('');
+    try {
+      const res = await fetch('/api/wins-challenge/draw', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-wins-admin-key': window.localStorage.getItem(ADMIN_STORAGE) || '',
+        },
+        body: JSON.stringify({
+          month: monthKey,
+          action: 'assign',
+          memberId: member?.memberId || '',
+          prize,
+        }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const message = payload.error || 'Could not save that.';
+        setEditorError(message);
+        setSaveError(message);
+        setSaving(false);
+        return;
+      }
+      const drawing = payload.drawing || {};
+      const savedPrize = typeof drawing.prize === 'string' && drawing.prize
+        ? drawing.prize
+        : prize;
+      const savedWinner = drawing.assignedWinner || drawing.finalWinner;
+      setMonths((prev) => prev.map((month) => {
+        if (month.month !== monthKey) return month;
+        const next = { ...month, prize: savedPrize || month.prize };
+        if (savedWinner) {
+          next.winner = {
+            name: savedWinner.name,
+            avatarUrl: savedWinner.avatarUrl,
+            sourceUrl: null,
+          };
+          next.winnerSource = 'drawing';
+        }
+        return next;
+      }));
+      setSaving(false);
+      setEditor(null);
+      setWinner(null);
+      if (savedWinner) {
+        setReveal({
+          name: savedWinner.name,
+          avatarUrl: savedWinner.avatarUrl,
+          label,
+          prize: savedPrize || '',
+        });
+      }
+    } catch {
+      setEditorError('Could not save that.');
+      setSaving(false);
+    }
+  }
+
   async function signIn(event) {
     event.preventDefault();
     if (signingIn) return;
@@ -601,6 +776,14 @@ export default function WinsChallenge({ data }) {
       setSpinning(false);
       setWinner(member);
       setSaveError('');
+      setSpins((prev) => [...prev, {
+        n: prev.length + 1,
+        month: selected.month,
+        label: selected.label,
+        memberId: member.memberId,
+        name: member.name,
+        avatarUrl: member.avatarUrl,
+      }]);
       setAnnounce(`${member.name}, ${selected.label}. ${member.points} ${pointWord(member.points)}.`);
     };
 
@@ -651,13 +834,14 @@ export default function WinsChallenge({ data }) {
         return;
       }
       const drawing = payload.drawing || { absent: [], finalWinner: null };
+      const locked = drawing.finalWinner;
       setMonths((prev) => prev.map((month) => {
         if (month.month !== selected.month) return month;
         const next = { ...month, absent: drawing.absent || [] };
-        if (drawing.finalWinner) {
+        if (locked) {
           next.winner = {
-            name: drawing.finalWinner.name,
-            avatarUrl: drawing.finalWinner.avatarUrl,
+            name: locked.name,
+            avatarUrl: locked.avatarUrl,
             sourceUrl: null,
           };
           next.winnerSource = 'drawing';
@@ -666,6 +850,14 @@ export default function WinsChallenge({ data }) {
       }));
       setSaving(false);
       setWinner(null);
+      if (locked) {
+        setReveal({
+          name: locked.name,
+          avatarUrl: locked.avatarUrl,
+          label: selected.label,
+          prize: (months.find((month) => month.month === selected.month)?.prize) || '',
+        });
+      }
       if (action === 'absent') setRespin(true);
     } catch {
       setSaveError('Could not save that.');
@@ -820,6 +1012,37 @@ export default function WinsChallenge({ data }) {
             {admin && !data.storageReady && (
               <p className="wc-save-error">Drawing storage is not configured.</p>
             )}
+            {admin && spins.length > 0 && (
+              <ol className="wc-spins" aria-label="Spins this session">
+                {spins.map((spin) => (
+                  <li className="wc-spins__item" key={`${spin.month}-${spin.n}`}>
+                    <span className="wc-spins__n">{ordinal(spin.n)} spin</span>
+                    <span className="wc-spins__who">
+                      <Avatar name={spin.name} url={spin.avatarUrl} size={32} />
+                      <span>{spin.name}</span>
+                    </span>
+                    <button
+                      type="button"
+                      className="wc-tool"
+                      disabled={saving || !data.storageReady}
+                      onClick={() => {
+                        const month = months.find((item) => item.month === spin.month);
+                        saveAssignment({
+                          monthKey: spin.month,
+                          label: spin.label,
+                          member: spin,
+                          prize: month?.prize || '',
+                          hadWinner: Boolean(month?.winner),
+                          currentName: month?.winner?.name || '',
+                        });
+                      }}
+                    >
+                      Assign as {spin.label} winner
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
           </div>
         </section>
 
@@ -868,41 +1091,144 @@ export default function WinsChallenge({ data }) {
               const year = month.month.slice(0, 4);
               const showYear = year !== historyYear;
               historyYear = year;
-              return (
+              const card = (
+                <>
+                  <div className="wc-hist__when">
+                    <span className="wc-hist__month">{month.label}</span>
+                    {month.prize && <span className="wc-hist__prize">{month.prize}</span>}
+                  </div>
+                  {month.winner ? (
+                    <span className="wc-hist__who">
+                      <Avatar name={month.winner.name} url={month.winner.avatarUrl} size={40} />
+                      <span>{month.winner.name}</span>
+                    </span>
+                  ) : (
+                    <span className="wc-hist__unknown">Unknown</span>
+                  )}
+                </>
+              );
+              return [
+                showYear ? <li key={year} className="wc-year">{year}</li> : null,
                 <li key={month.month} className="wc-hist__item">
-                  {showYear && <div className="wc-year">{year}</div>}
-                  <div className="wc-hist__row">
-                    <div className="wc-hist__when">
-                      <span className="wc-hist__month">{month.label}</span>
-                      {month.prize && <span className="wc-hist__prize">{month.prize}</span>}
-                    </div>
+                  <div className={`wc-hist__card${admin ? ' wc-hist__card--admin' : ''}`}>
                     {month.winner ? (
-                      <span className="wc-hist__who">
-                        <Avatar name={month.winner.name} url={month.winner.avatarUrl} size={36} />
-                        {month.winner.sourceUrl ? (
-                          <a
-                            href={month.winner.sourceUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="Winner announcement"
-                          >
-                            {month.winner.name}
-                          </a>
-                        ) : (
-                          <span>{month.winner.name}</span>
-                        )}
-                      </span>
+                      <button type="button" className="wc-hist__open" onClick={() => openReveal(month)}>
+                        {card}
+                      </button>
                     ) : (
-                      <span className="wc-hist__unknown">Unknown</span>
+                      <div className="wc-hist__open">{card}</div>
+                    )}
+                    {admin && (
+                      <button type="button" className="wc-hist__edit" onClick={() => openEditor(month)}>
+                        Edit
+                      </button>
                     )}
                   </div>
                   {drawingLine(month) && <p className="wc-drawlog">{drawingLine(month)}</p>}
-                </li>
-              );
+                </li>,
+              ];
             })}
           </ol>
         </section>
       </main>
+
+      {reveal && (
+        <div className="wc-reveal" onClick={() => setReveal(null)}>
+          {!prefersReducedMotion() && <Confetti />}
+          <div
+            className="wc-reveal__card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wc-reveal-name"
+            tabIndex={-1}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="wc-eyebrow">Winner</p>
+            <div className="wc-reveal__avatar">
+              <Avatar name={reveal.name} url={reveal.avatarUrl} size={128} />
+            </div>
+            <h2 className="wc-reveal__name" id="wc-reveal-name">{reveal.name}</h2>
+            <p className="wc-reveal__month">{reveal.label}</p>
+            {reveal.prize && <p className="wc-reveal__prize">{reveal.prize}</p>}
+            <button type="button" className="btn-brand" onClick={() => setReveal(null)}>Close</button>
+          </div>
+        </div>
+      )}
+
+      {editor && (
+        <div className="wc-modal" onClick={() => !saving && setEditor(null)}>
+          <div
+            className="wc-modal__card wc-picker"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wc-editor-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="wc-eyebrow">Assign</p>
+            <h2 className="wc-h2" id="wc-editor-title">{editor.label}</h2>
+            <label className="wc-select-label" htmlFor="wc-prize">Prize</label>
+            <input
+              id="wc-prize"
+              className="wc-field"
+              value={editor.prize}
+              maxLength={160}
+              onChange={(event) => setEditor({ ...editor, prize: event.target.value })}
+            />
+            <label className="wc-select-label" htmlFor="wc-member-search">Winner</label>
+            <input
+              id="wc-member-search"
+              className="wc-field"
+              placeholder="Search members"
+              value={editor.query}
+              onChange={(event) => setEditor({ ...editor, query: event.target.value })}
+            />
+            <ul className="wc-picker__list">
+              {directory
+                .filter((member) => member.name.toLowerCase().includes(editor.query.trim().toLowerCase()))
+                .map((member) => (
+                  <li key={member.memberId}>
+                    <button
+                      type="button"
+                      className={`wc-picker__person${editor.memberId === member.memberId ? ' is-on' : ''}`}
+                      onClick={() => setEditor({ ...editor, memberId: member.memberId })}
+                    >
+                      <Avatar name={member.name} url={member.avatarUrl} size={32} />
+                      <span>{member.name}</span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+            {editorError && <p className="wc-save-error">{editorError}</p>}
+            <div className="wc-modal__actions">
+              <button type="button" className="wc-btn-ghost" onClick={() => setEditor(null)} disabled={saving}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-brand"
+                disabled={saving || !data.storageReady}
+                onClick={() => {
+                  const member = directory.find((item) => item.memberId === editor.memberId) || null;
+                  if (!member && !editor.hadWinner) {
+                    setEditorError('Choose a winner.');
+                    return;
+                  }
+                  saveAssignment({
+                    monthKey: editor.month,
+                    label: editor.label,
+                    member,
+                    prize: editor.prize,
+                    hadWinner: editor.hadWinner,
+                    currentName: editor.currentName,
+                  });
+                }}
+              >
+                {saving ? 'Saving' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {winner && selected && (
         <div className="wc-modal">
