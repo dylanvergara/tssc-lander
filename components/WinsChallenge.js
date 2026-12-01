@@ -215,8 +215,19 @@ function Avatar({ name, url, size = 44 }) {
 
 function Chips({ items }) {
   if (!items?.length) return null;
-  const line = items.map((item) => `${item.topic} x${item.count}`).join(' · ');
-  return <p className="wc-tierline" title={line}>{line}</p>;
+  return (
+    <ul className="wc-chips">
+      {items.map((item) => {
+        const label = SHORT_TIER[item.topic] || item.topic;
+        return (
+          <li className="wc-chip" key={item.topic} title={`${item.topic} × ${item.count}`}>
+            <span>{label}</span>
+            <span className="wc-chip__pts">×{item.count}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 function PrizePhoto({ month, className }) {
@@ -1112,8 +1123,8 @@ export default function WinsChallenge({ data }) {
               <h3 className="wc-h3">Point values</h3>
               <ul className="wc-legend">
                 {data.tiers.map((tier) => (
-                  <li className="wc-legend__item" key={tier.topic} title={tier.topic}>
-                    <span>{SHORT_TIER[tier.topic] || tier.topic}</span>
+                  <li className="wc-legend__item" key={tier.topic} title={`${tier.topic}, ${tier.points} points`}>
+                    <span className="wc-legend__name">{SHORT_TIER[tier.topic] || tier.topic}</span>
                     <span className="wc-legend__pts">{tier.points}</span>
                   </li>
                 ))}
