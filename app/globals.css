@@ -1425,9 +1425,9 @@ body:has(.tpt-page) > .formkit-form { margin: 0 auto !important; display: block 
 .wc-legend__item {
   display: inline-flex; align-items: center; justify-content: center; gap: 2px;
   flex: 1 1 auto; min-width: max-content; max-width: 100%;
-  padding: 4px 2px; border-radius: 100px; white-space: nowrap;
+  padding: 3px 1px; border-radius: 100px; white-space: nowrap;
   background: rgba(182,205,222,0.08); border: 1px solid rgba(182,205,222,0.18);
-  font-size: 7px; font-weight: 700; letter-spacing: -0.06em;
+  font-size: 7px; font-weight: 700; letter-spacing: 0;
   color: rgba(255,255,255,0.88);
 }
 .wc-legend__name { min-width: 0; }
@@ -1443,7 +1443,7 @@ body:has(.tpt-page) > .formkit-form { margin: 0 auto !important; display: block 
 }
 .wc-legend__pts {
   flex: 0 0 auto;
-  font-family: var(--font-display); font-weight: 800; font-size: 7px; line-height: 1;
+  font-family: var(--font-display); font-weight: 800; font-size: 7px; line-height: 1; letter-spacing: 0;
   color: var(--blue); background: none; border-radius: 0;
   min-width: 0; height: auto; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
