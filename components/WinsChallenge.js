@@ -19,6 +19,7 @@ import {
 const ADMIN_STORAGE = 'tssc-wins-admin-key';
 
 const PRIZE_PHOTOS = {
+  '2026-09': { src: '/images/wins-prizes/2026-09.webp', width: 680, height: 860, alt: 'Blue TSSC Ray-Ban Wayfarer sunglasses and case' },
   '2026-10': { src: '/images/wins-prizes/2026-10.webp', width: 730, height: 617, alt: '15.6 inch portable monitor extender' },
   '2026-11': { src: '/images/wins-prizes/2026-11.webp', width: 620, height: 945, alt: '72 by 40 rolling whiteboard and a Best Buy gift card' },
 };
