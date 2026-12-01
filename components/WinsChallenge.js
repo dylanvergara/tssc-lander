@@ -1406,6 +1406,7 @@ export default function WinsChallenge({ data }) {
             tabIndex={-1}
             ref={dialogRef}
           >
+            <img src="/images/logo-white-bg.png" alt="" className="wc-modal__mark" />
             <p className="wc-eyebrow">On the wheel</p>
             <div className="wc-modal__avatar">
               <Avatar name={winner.name} url={winner.avatarUrl} size={84} />
@@ -1417,7 +1418,8 @@ export default function WinsChallenge({ data }) {
             </p>
             <Chips items={winner.breakdown} />
             <p className="wc-modal__note">
-              Not present takes them off this drawing and spins again. Final winner locks the month.
+              <span>Not present takes them off this drawing and spins again.</span>
+              <span>Final winner locks the month.</span>
             </p>
             {saveError && <p className="wc-save-error">{saveError}</p>}
             <div className="wc-modal__actions">
