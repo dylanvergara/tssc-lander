@@ -24,15 +24,22 @@ const PRIZE_PHOTOS = {
   '2026-11': { src: '/images/wins-prizes/2026-11.webp', width: 620, height: 945, alt: '72 by 40 rolling whiteboard and a Best Buy gift card' },
 };
 
-const SHORT_TIER = {
-  'Life Changer': 'Life',
-  'Record Breaker': 'Record',
-  'Offer Accepted': 'Offer',
-  'Commission Earned': 'Commission',
-  'Community Assist': 'Assist',
-  'Interview Win': 'Interview',
-  'Other': 'Other',
-};
+// Artist's color wheel, largest share first: primaries, secondaries, tertiaries,
+// then further hues spaced into the gaps. Hexes stay vivid on the dark page.
+const WHEEL_NAMED = [
+  '#E5484D', // red
+  '#F5C400', // yellow
+  '#2563EB', // blue
+  '#F59E0B', // orange
+  '#17803F', // green
+  '#7C3AED', // violet
+  '#E4570E', // red-orange
+  '#F6B429', // yellow-orange
+  '#84B318', // yellow-green
+  '#0F8F86', // blue-green
+  '#4F46E5', // blue-violet
+  '#DB2777', // red-violet
+];
 
 function restRotation(slices) {
   if (!slices.length) return 0;
@@ -62,13 +69,38 @@ function isLight(hex) {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 150;
 }
 
-const DARK_SLICES = ['#18445f', '#0f2c3d', '#245773', '#16384c', '#326888'];
-const LIGHT_SLICES = ['#c5dcea', '#e7f2f8', '#d5e5ef', '#a9c9da', '#8fb4c9'];
-
-function memberSliceColor(index) {
-  const bank = index % 2 === 0 ? DARK_SLICES : LIGHT_SLICES;
-  return bank[Math.floor(index / 2) % bank.length];
-}
+// After the 12 named hues, these fill the gaps around the spectrum.
+const WHEEL_COLORS = [
+  ...WHEEL_NAMED,
+  '#37E6E3',
+  '#37E652',
+  '#D61CE3',
+  '#1515AC',
+  '#992929',
+  '#6E2999',
+  '#B8E637',
+  '#4ED09A',
+  '#A3721F',
+  '#19C819',
+  '#B12FAD',
+  '#4EA7D0',
+  '#295499',
+  '#D08D4E',
+  '#99296A',
+  '#73D04E',
+  '#E31C1F',
+  '#54E31C',
+  '#19C8B6',
+  '#1C29E3',
+  '#19C87C',
+  '#BCB024',
+  '#2482BC',
+  '#5619C8',
+  '#E31CAB',
+  '#8A19C8',
+  '#C8194A',
+  '#AB43DB',
+];
 
 function drawWheel(canvas, slices, colorById) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -95,7 +127,7 @@ function drawWheel(canvas, slices, colorById) {
     return;
   }
 
-  const colorFor = (member) => colorById?.get(member.memberId) || DARK_SLICES[0];
+  const colorFor = (member) => colorById?.get(member.memberId) || WHEEL_NAMED[0];
 
   slices.forEach((slice) => {
     ctx.beginPath();
@@ -218,7 +250,7 @@ function Chips({ items }) {
   return (
     <ul className="wc-chips">
       {items.map((item) => {
-        const label = SHORT_TIER[item.topic] || item.topic;
+        const label = item.topic;
         return (
           <li className="wc-chip" key={item.topic} title={`${item.topic} × ${item.count}`}>
             <span>{label}</span>
@@ -491,8 +523,15 @@ export default function WinsChallenge({ data }) {
   const ordered = shuffled && shuffled.length === segments.length ? shuffled : segments;
   const slices = useMemo(() => layoutEqualSlices(ordered), [ordered]);
   const colorById = useMemo(() => {
+    const ranked = [...pool].sort((a, b) => {
+      const byPoints = (Number(b.points) || 0) - (Number(a.points) || 0);
+      if (byPoints) return byPoints;
+      return String(a.name).localeCompare(String(b.name));
+    });
     const map = new Map();
-    pool.forEach((member, index) => map.set(member.memberId, memberSliceColor(index)));
+    ranked.forEach((member, index) => {
+      map.set(member.memberId, WHEEL_COLORS[index] || WHEEL_COLORS[WHEEL_COLORS.length - 1]);
+    });
     return map;
   }, [pool]);
   const total = pool.reduce((sum, member) => sum + member.points, 0);
@@ -966,7 +1005,7 @@ export default function WinsChallenge({ data }) {
         <p className="wc-nav__title">Wins Challenge</p>
         {adminReady && !admin && (
           <button type="button" className="wc-nav__signin" onClick={() => { setAdminError(''); setLoginOpen(true); }}>
-            Sign in
+            Admin Sign In
           </button>
         )}
       </header>
@@ -1124,7 +1163,7 @@ export default function WinsChallenge({ data }) {
               <ul className="wc-legend">
                 {data.tiers.map((tier) => (
                   <li className="wc-legend__item" key={tier.topic} title={`${tier.topic}, ${tier.points} points`}>
-                    <span className="wc-legend__name">{SHORT_TIER[tier.topic] || tier.topic}</span>
+                    <span className="wc-legend__name">{tier.topic}</span>
                     <span className="wc-legend__pts">{tier.points}</span>
                   </li>
                 ))}
@@ -1224,8 +1263,7 @@ export default function WinsChallenge({ data }) {
             onClick={(event) => event.stopPropagation()}
             onSubmit={signIn}
           >
-            <p className="wc-eyebrow" id="wc-login-title">Admin</p>
-            <h2 className="wc-h2">Sign in</h2>
+            <h2 className="wc-h2" id="wc-login-title">Admin Sign In</h2>
             <label className="wc-select-label" htmlFor={`${selectId}-email`}>Email</label>
             <input
               id={`${selectId}-email`}
