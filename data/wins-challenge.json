@@ -6807,20 +6807,6 @@
           ]
         },
         {
-          "memberId": "65912945",
-          "name": "Athar I.",
-          "avatarUrl": "https://app.circle.so/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCQTFEQkF3PSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--a853642491c886c3b8a24c020fa8f53d370d53b8/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaDdDRG9MWm05eWJXRjBTU0lKYW5CbFp3WTZCa1ZVT2hSeVpYTnBlbVZmZEc5ZmJHbHRhWFJiQjJrQ0xBRnBBaXdCT2dwellYWmxjbnNHT2dwemRISnBjRlE9IiwiZXhwIjpudWxsLCJwdXIiOiJ2YXJpYXRpb24ifX0=--ef295ed08e817a599d692fd6d8761673d3ed547f/IMG_4587.jpeg",
-          "points": 7,
-          "entries": [
-            {
-              "postId": 38918464,
-              "date": "2026-12-01T00:17:54.178Z",
-              "topic": "Life Changer",
-              "points": 7
-            }
-          ]
-        },
-        {
           "memberId": "20928932",
           "name": "Billie",
           "avatarUrl": "https://app.circle.so/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCRkZuakFZPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--10c7fd802e8b83b632beb72dcc91ae279c8fd35c/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaDdDRG9MWm05eWJXRjBTU0lKYW5CbFp3WTZCa1ZVT2hSeVpYTnBlbVZmZEc5ZmJHbHRhWFJiQjJrQ0xBRnBBaXdCT2dwellYWmxjbnNHT2dwemRISnBjRlE9IiwiZXhwIjpudWxsLCJwdXIiOiJ2YXJpYXRpb24ifX0=--ef295ed08e817a599d692fd6d8761673d3ed547f/Billie%20Cropped.jpeg",
@@ -6933,6 +6919,20 @@
               "date": "2026-11-14T23:29:31.093Z",
               "topic": "Offer Accepted",
               "points": 5
+            }
+          ]
+        },
+        {
+          "memberId": "65912945",
+          "name": "Athar I.",
+          "avatarUrl": "https://app.circle.so/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCQTFEQkF3PSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--a853642491c886c3b8a24c020fa8f53d370d53b8/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaDdDRG9MWm05eWJXRjBTU0lKYW5CbFp3WTZCa1ZVT2hSeVpYTnBlbVZmZEc5ZmJHbHRhWFJiQjJrQ0xBRnBBaXdCT2dwellYWmxjbnNHT2dwemRISnBjRlE9IiwiZXhwIjpudWxsLCJwdXIiOiJ2YXJpYXRpb24ifX0=--ef295ed08e817a599d692fd6d8761673d3ed547f/IMG_4587.jpeg",
+          "points": 4,
+          "entries": [
+            {
+              "postId": 38918464,
+              "date": "2026-12-01T00:17:54.178Z",
+              "topic": "Commission Earned",
+              "points": 4
             }
           ]
         },
@@ -7061,7 +7061,7 @@
       "June 2026 and July 2026 have final leaderboards and wheel-spin posts but no found winner announcement.",
       "October 2026 wheel spin scheduled 2026-11-03 evening CT; winner not announced at generation time.",
       "Display names are first name + last initial only.",
-      "November 2026 final tally locked 2026-12-01: 23 members, 163 points, 42 posts. Each entry is the highest point topic on a Wins Channel post from November 1 through November 30, America/Chicago. Entry points add up to each member total."
+      "November 2026 final tally corrected after Athar I.'s double tag was removed: 23 members, 160 entries, 42 posts. Post 38918464 kept Commission Earned (4); the Life Changer tag was the duplicate. Each entry is the highest point topic on a Wins Channel post from November 1 through November 30, America/Chicago. Entry points add up to each member total."
     ]
   }
 }
