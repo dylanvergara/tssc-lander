@@ -3,33 +3,19 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   activeTally,
-  buildSlices,
   canSpin,
   drawingLine,
   fallbackColor,
   formatShare,
   initials,
   landingRotation,
+  layoutEqualSlices,
   memberWord,
-  pickWeighted,
   pointWord,
   withRanks,
 } from '../lib/wins-format';
 
 const ADMIN_STORAGE = 'tssc-wins-admin-key';
-
-const SLICE_COLORS = [
-  '#18445f',
-  '#c5dcea',
-  '#0f2c3d',
-  '#8fb4c9',
-  '#245773',
-  '#e7f2f8',
-  '#326888',
-  '#d5e5ef',
-  '#16384c',
-  '#a9c9da',
-];
 
 function restRotation(slices) {
   if (!slices.length) return 0;
@@ -59,18 +45,15 @@ function isLight(hex) {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 150;
 }
 
-function sliceColor(index, count) {
-  let colorIndex = index % SLICE_COLORS.length;
-  if (index === count - 1 && count > 1) {
-    const firstLight = isLight(SLICE_COLORS[0]);
-    if (isLight(SLICE_COLORS[colorIndex]) === firstLight) {
-      colorIndex = (colorIndex + 1) % SLICE_COLORS.length;
-    }
-  }
-  return SLICE_COLORS[colorIndex];
+const DARK_SLICES = ['#18445f', '#0f2c3d', '#245773', '#16384c', '#326888'];
+const LIGHT_SLICES = ['#c5dcea', '#e7f2f8', '#d5e5ef', '#a9c9da', '#8fb4c9'];
+
+function memberSliceColor(index) {
+  const bank = index % 2 === 0 ? DARK_SLICES : LIGHT_SLICES;
+  return bank[Math.floor(index / 2) % bank.length];
 }
 
-function drawWheel(canvas, slices) {
+function drawWheel(canvas, slices, colorById) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const size = canvas.clientWidth;
   if (!size) return;
@@ -95,8 +78,9 @@ function drawWheel(canvas, slices) {
     return;
   }
 
-  slices.forEach((slice, index) => {
-    const color = sliceColor(index, slices.length);
+  const colorFor = (member) => colorById?.get(member.memberId) || DARK_SLICES[0];
+
+  slices.forEach((slice) => {
     ctx.beginPath();
     if (slice.sweep >= Math.PI * 1.999) {
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -105,53 +89,70 @@ function drawWheel(canvas, slices) {
       ctx.arc(cx, cy, radius, slice.start, slice.end);
       ctx.closePath();
     }
-    ctx.fillStyle = color;
+    ctx.fillStyle = colorFor(slice.member);
     ctx.fill();
-    // Stroke only the outer arc. A miter join on a thin wedge throws a spike
-    // from the center through the slice.
-    if (slice.sweep < Math.PI * 1.999) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, slice.start, slice.end);
-      ctx.strokeStyle = '#080808';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      const hub = radius * 0.3;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(slice.start) * hub, cy + Math.sin(slice.start) * hub);
+  });
+
+  if (slices.length > 1) {
+    ctx.strokeStyle = 'rgba(8, 16, 24, 0.55)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    slices.forEach((slice) => {
+      ctx.moveTo(cx, cy);
       ctx.lineTo(cx + Math.cos(slice.start) * radius, cy + Math.sin(slice.start) * radius);
-      ctx.stroke();
-    }
+    });
+    ctx.stroke();
+  }
 
-    if (slice.sweep < 0.22) return;
-
-    const text = slice.member.name;
-    const light = isLight(color);
-    ctx.fillStyle = light ? '#10202c' : '#f7f7f5';
-    ctx.textBaseline = 'middle';
-
-    if (slice.sweep > Math.PI * 1.8) {
-      ctx.font = '700 18px Montserrat, "DM Sans", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(text, cx, cy - radius * 0.42);
+  const runs = [];
+  slices.forEach((slice, index) => {
+    const prev = runs[runs.length - 1];
+    if (prev && prev.memberId === slice.member.memberId) {
+      prev.to = index;
+      prev.sweep += slice.sweep;
       return;
     }
+    runs.push({
+      memberId: slice.member.memberId,
+      name: slice.member.name,
+      from: index,
+      to: index,
+      sweep: slice.sweep,
+    });
+  });
 
-    const fontPx = Math.max(10, Math.min(14, Math.round(slice.sweep * radius * 0.11)));
+  runs.forEach((run) => {
+    const arc = run.sweep * radius * 0.68;
+    if (arc < 36) return;
+    const first = slices[run.from];
+    const mid = first.start + run.sweep / 2;
+    const color = colorFor(first.member);
+    ctx.fillStyle = isLight(color) ? '#10202c' : '#f7f7f5';
+    ctx.textBaseline = 'middle';
+    if (run.sweep > Math.PI * 1.8) {
+      ctx.font = '700 16px Montserrat, "DM Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(run.name, cx, cy - radius * 0.55);
+      return;
+    }
+    const fontPx = Math.max(11, Math.min(15, Math.round(arc * 0.16)));
     ctx.font = `700 ${fontPx}px Montserrat, "DM Sans", sans-serif`;
-    const mid = slice.start + slice.sweep / 2;
     const norm = ((mid % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     const onLeft = norm > Math.PI / 2 && norm < (Math.PI * 3) / 2;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(onLeft ? mid + Math.PI : mid);
     ctx.textAlign = onLeft ? 'left' : 'right';
-    const outer = radius - 46;
-    const maxWidth = Math.max(36, outer - radius * 0.34);
-    let label = text;
-    while (label.length > 1 && ctx.measureText(label).width > maxWidth) {
-      label = `${label.slice(0, -2)}…`;
+    const place = radius * 0.73;
+    const maxWidth = Math.max(28, arc * 0.9);
+    let label = run.name;
+    while (label.length > 1 && ctx.measureText(`${label}…`).width > maxWidth) {
+      label = label.slice(0, -1);
     }
-    ctx.fillText(label, onLeft ? -outer : outer, 0);
+    if (label !== run.name) label = `${label}…`;
+    if (ctx.measureText(label).width <= maxWidth) {
+      ctx.fillText(label, onLeft ? -place : place, 0);
+    }
     ctx.restore();
   });
 
@@ -159,14 +160,6 @@ function drawWheel(canvas, slices) {
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.strokeStyle = 'rgba(182,205,222,0.45)';
   ctx.lineWidth = 3;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius * 0.3, 0, Math.PI * 2);
-  ctx.fillStyle = '#163044';
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(182,205,222,0.55)';
   ctx.stroke();
 }
 
@@ -360,6 +353,7 @@ export default function WinsChallenge({ data }) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [respin, setRespin] = useState(false);
+  const [shuffled, setShuffled] = useState(null);
 
   const spinningRef = useRef(false);
   const rotRef = useRef(0);
@@ -376,7 +370,21 @@ export default function WinsChallenge({ data }) {
   const selected = months.find((month) => month.month === monthKey) || null;
   const current = months.find((month) => month.month === data.nowMonth) || null;
   const pool = useMemo(() => activeTally(selected), [selected]);
-  const slices = useMemo(() => buildSlices(pool), [pool]);
+  const segments = useMemo(() => {
+    const list = [];
+    for (const member of pool) {
+      const points = Math.max(0, Math.round(Number(member.points) || 0));
+      for (let i = 0; i < points; i += 1) list.push(member);
+    }
+    return list;
+  }, [pool]);
+  const ordered = shuffled && shuffled.length === segments.length ? shuffled : segments;
+  const slices = useMemo(() => layoutEqualSlices(ordered), [ordered]);
+  const colorById = useMemo(() => {
+    const map = new Map();
+    pool.forEach((member, index) => map.set(member.memberId, memberSliceColor(index)));
+    return map;
+  }, [pool]);
   const total = pool.reduce((sum, member) => sum + member.points, 0);
   const selectedTotal = (selected?.tally || []).reduce((sum, member) => sum + member.points, 0);
   const currentTotal = (current?.tally || []).reduce((sum, member) => sum + member.points, 0);
@@ -394,7 +402,7 @@ export default function WinsChallenge({ data }) {
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     if (!canvas || !stage) return undefined;
-    const draw = () => drawWheel(canvas, slices);
+    const draw = () => drawWheel(canvas, slices, colorById);
     draw();
     const observer = new ResizeObserver(draw);
     observer.observe(stage);
@@ -406,7 +414,7 @@ export default function WinsChallenge({ data }) {
       cancel = true;
       observer.disconnect();
     };
-  }, [slices]);
+  }, [slices, colorById]);
 
   useLayoutEffect(() => {
     const rest = restRotation(slices);
@@ -514,14 +522,32 @@ export default function WinsChallenge({ data }) {
   function selectMonth(key) {
     if (spinningRef.current) return;
     setWinner(null);
+    setShuffled(null);
     setMonthKey(key);
+  }
+
+  function shuffleWheel() {
+    if (spinningRef.current || segments.length < 2) return;
+    const next = segments.slice();
+    for (let i = next.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(cryptoRandom() * (i + 1));
+      const hold = next[i];
+      next[i] = next[j];
+      next[j] = hold;
+    }
+    setShuffled(next);
+  }
+
+  function groupWheel() {
+    if (spinningRef.current) return;
+    setShuffled(null);
   }
 
   function spin() {
     if (!adminRef.current || spinningRef.current || !slices.length || !selected || selected.winner) return;
     const random = cryptoRandom;
-    const member = pickWeighted(slices.map((slice) => slice.member), random);
-    const slice = slices.find((item) => item.member.memberId === member.memberId) || slices[0];
+    const slice = slices[Math.floor(random() * slices.length)];
+    const member = slice.member;
     const reduced = prefersReducedMotion();
     const duration = reduced ? 0 : 5600 + Math.floor(random() * 1400);
     const { next } = landingRotation({
@@ -617,7 +643,7 @@ export default function WinsChallenge({ data }) {
   }
 
   const wheelLabel = selected
-    ? `Prize wheel for ${selected.label}, slice size follows points`
+    ? `Prize wheel for ${selected.label}, ${slices.length} slices, one per point`
     : 'Prize wheel';
   const showPastBoard = selected && current && selected.month !== current.month;
   let historyYear = '';
@@ -638,7 +664,7 @@ export default function WinsChallenge({ data }) {
             <span className="wc-eyebrow">Every month</span>
             <h1 className="wc-h1">Wins <span className="wc-accent">Challenge</span></h1>
             <p className="wc-lead">
-              Post a qualifying win in the Wins channel. Points decide how big your slice is. End of the month, one name gets pulled.
+              Post a qualifying win in the Wins channel. Each point is its own slice. End of the month, one slice gets pulled.
             </p>
             <p className="wc-note" id={noteId}>
               {admin
@@ -684,22 +710,34 @@ export default function WinsChallenge({ data }) {
               <div className="wc-rotor" ref={rotorRef}>
                 <canvas ref={canvasRef} role="img" aria-label={wheelLabel} />
               </div>
-              {admin && (
-                <button
-                  type="button"
-                  className="wc-hub"
-                  onClick={spin}
-                  disabled={spinning || slices.length === 0}
-                  aria-describedby={noteId}
-                >
-                  {spinning ? <span className="wc-hub__spinner" /> : 'Spin'}
-                </button>
-              )}
+              <div className="wc-hub" aria-hidden="true">
+                <span className="wc-hub__frame">
+                  <img className="wc-hub__logo" src="/wins/tssc-logo.png" alt="" />
+                </span>
+              </div>
             </div>
 
             <p className="wc-wheel__meta">
-              {slices.length} {memberWord(slices.length)} · {total} {pointWord(total)}
+              {pool.length} {memberWord(pool.length)} · {slices.length} {slices.length === 1 ? 'slice' : 'slices'}
             </p>
+            <div className="wc-wheel__tools">
+              <button
+                type="button"
+                className="wc-tool"
+                onClick={shuffleWheel}
+                disabled={spinning || segments.length < 2}
+              >
+                Shuffle
+              </button>
+              <button
+                type="button"
+                className="wc-tool"
+                onClick={groupWheel}
+                disabled={spinning || !shuffled}
+              >
+                Group
+              </button>
+            </div>
             {!!selected?.absent?.length && (
               <p className="wc-offwheel">Off this spin: {selected.absent.map((person) => person.name).join(', ')}</p>
             )}
