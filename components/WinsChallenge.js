@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   activeTally,
@@ -16,6 +17,29 @@ import {
 } from '../lib/wins-format';
 
 const ADMIN_STORAGE = 'tssc-wins-admin-key';
+
+const PRIZE_PHOTOS = {
+  '2026-09': { src: '/images/wins-prizes/2026-09.webp', width: 680, height: 860, alt: 'Blue TSSC Ray-Ban Wayfarer sunglasses and case' },
+  '2026-10': { src: '/images/wins-prizes/2026-10.webp', width: 730, height: 617, alt: '15.6 inch portable monitor extender' },
+  '2026-11': { src: '/images/wins-prizes/2026-11.webp', width: 620, height: 945, alt: '72 by 40 rolling whiteboard and a Best Buy gift card' },
+};
+
+// Artist's color wheel, largest share first: primaries, secondaries, tertiaries,
+// then further hues spaced into the gaps. Hexes stay vivid on the dark page.
+const WHEEL_NAMED = [
+  '#E5484D', // red
+  '#F5C400', // yellow
+  '#2563EB', // blue
+  '#F59E0B', // orange
+  '#17803F', // green
+  '#7C3AED', // violet
+  '#E4570E', // red-orange
+  '#F6B429', // yellow-orange
+  '#84B318', // yellow-green
+  '#0F8F86', // blue-green
+  '#4F46E5', // blue-violet
+  '#DB2777', // red-violet
+];
 
 function restRotation(slices) {
   if (!slices.length) return 0;
@@ -45,13 +69,38 @@ function isLight(hex) {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 150;
 }
 
-const DARK_SLICES = ['#18445f', '#0f2c3d', '#245773', '#16384c', '#326888'];
-const LIGHT_SLICES = ['#c5dcea', '#e7f2f8', '#d5e5ef', '#a9c9da', '#8fb4c9'];
-
-function memberSliceColor(index) {
-  const bank = index % 2 === 0 ? DARK_SLICES : LIGHT_SLICES;
-  return bank[Math.floor(index / 2) % bank.length];
-}
+// After the 12 named hues, these fill the gaps around the spectrum.
+const WHEEL_COLORS = [
+  ...WHEEL_NAMED,
+  '#37E6E3',
+  '#37E652',
+  '#D61CE3',
+  '#1515AC',
+  '#992929',
+  '#6E2999',
+  '#B8E637',
+  '#4ED09A',
+  '#A3721F',
+  '#19C819',
+  '#B12FAD',
+  '#4EA7D0',
+  '#295499',
+  '#D08D4E',
+  '#99296A',
+  '#73D04E',
+  '#E31C1F',
+  '#54E31C',
+  '#19C8B6',
+  '#1C29E3',
+  '#19C87C',
+  '#BCB024',
+  '#2482BC',
+  '#5619C8',
+  '#E31CAB',
+  '#8A19C8',
+  '#C8194A',
+  '#AB43DB',
+];
 
 function drawWheel(canvas, slices, colorById) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -78,7 +127,7 @@ function drawWheel(canvas, slices, colorById) {
     return;
   }
 
-  const colorFor = (member) => colorById?.get(member.memberId) || DARK_SLICES[0];
+  const colorFor = (member) => colorById?.get(member.memberId) || WHEEL_NAMED[0];
 
   slices.forEach((slice) => {
     ctx.beginPath();
@@ -199,14 +248,31 @@ function Avatar({ name, url, size = 44 }) {
 function Chips({ items }) {
   if (!items?.length) return null;
   return (
-    <div className="wc-chips">
-      {items.map((item) => (
-        <span className="wc-chip" key={item.topic}>
-          <span>{item.topic} ×{item.count}</span>
-          <span className="wc-chip__pts">{item.points}</span>
-        </span>
-      ))}
-    </div>
+    <ul className="wc-chips">
+      {items.map((item) => {
+        const label = item.topic;
+        return (
+          <li className="wc-chip" key={item.topic} title={`${item.topic} × ${item.count}`}>
+            <span>{label}</span>
+            <span className="wc-chip__pts">×{item.count}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function PrizePhoto({ month, className }) {
+  const photo = PRIZE_PHOTOS[month];
+  if (!photo) return null;
+  return (
+    <Image
+      className={className}
+      src={photo.src}
+      alt={photo.alt}
+      width={photo.width}
+      height={photo.height}
+    />
   );
 }
 
@@ -330,9 +396,74 @@ function MoneyRain() {
   return <canvas ref={ref} className="wc-bills" aria-hidden="true" />;
 }
 
+function Confetti() {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const colors = ['#b6cdde', '#7fa8c0', '#f7f7f5', '#ffffff', '#d5e5ef'];
+    const bits = Array.from({ length: 70 }, () => ({
+      x: width * (0.15 + Math.random() * 0.7),
+      y: height * 0.42,
+      vx: (Math.random() - 0.5) * 9,
+      vy: -(3 + Math.random() * 7),
+      g: 0.12 + Math.random() * 0.06,
+      w: 6 + Math.random() * 6,
+      h: 3 + Math.random() * 4,
+      rot: Math.random() * Math.PI,
+      vr: (Math.random() - 0.5) * 0.2,
+      color: colors[Math.floor(Math.random() * colors.length)],
+    }));
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now) => {
+      const t = (now - start) / 1000;
+      ctx.clearRect(0, 0, width, height);
+      const fade = t < 0.12 ? t / 0.12 : Math.max(0, 1 - (t - 1.8) / 0.7);
+      let alive = false;
+      for (const bit of bits) {
+        bit.vy += bit.g;
+        bit.x += bit.vx;
+        bit.y += bit.vy;
+        bit.rot += bit.vr;
+        if (fade <= 0 || bit.y > height + 20) continue;
+        alive = true;
+        ctx.save();
+        ctx.translate(bit.x, bit.y);
+        ctx.rotate(bit.rot);
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = bit.color;
+        ctx.fillRect(-bit.w / 2, -bit.h / 2, bit.w, bit.h);
+        ctx.restore();
+      }
+      if (alive && t < 2.8) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  return <canvas ref={ref} className="wc-bills" aria-hidden="true" />;
+}
+
+function ordinal(n) {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  if (n % 10 === 1) return `${n}st`;
+  if (n % 10 === 2) return `${n}nd`;
+  if (n % 10 === 3) return `${n}rd`;
+  return `${n}th`;
+}
+
 export default function WinsChallenge({ data }) {
   const selectId = useId();
-  const noteId = useId();
   const [months, setMonths] = useState(data.months);
   const spinMonths = useMemo(
     () => months.filter((month) => canSpin(month)),
@@ -353,10 +484,17 @@ export default function WinsChallenge({ data }) {
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [signingIn, setSigningIn] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [tallyOpen, setTallyOpen] = useState(false);
+  const [guestNotice, setGuestNotice] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [respin, setRespin] = useState(false);
   const [shuffled, setShuffled] = useState(null);
+  const [spins, setSpins] = useState([]);
+  const [reveal, setReveal] = useState(null);
+  const [editor, setEditor] = useState(null);
+  const [editorError, setEditorError] = useState('');
 
   const spinningRef = useRef(false);
   const rotRef = useRef(0);
@@ -365,6 +503,7 @@ export default function WinsChallenge({ data }) {
   const canvasRef = useRef(null);
   const stageRef = useRef(null);
   const dialogRef = useRef(null);
+  const loginRef = useRef(null);
   const spinBtnRef = useRef(null);
   const adminRef = useRef(false);
   const spinRef = useRef(() => {});
@@ -384,14 +523,36 @@ export default function WinsChallenge({ data }) {
   const ordered = shuffled && shuffled.length === segments.length ? shuffled : segments;
   const slices = useMemo(() => layoutEqualSlices(ordered), [ordered]);
   const colorById = useMemo(() => {
+    const ranked = [...pool].sort((a, b) => {
+      const byPoints = (Number(b.points) || 0) - (Number(a.points) || 0);
+      if (byPoints) return byPoints;
+      return String(a.name).localeCompare(String(b.name));
+    });
     const map = new Map();
-    pool.forEach((member, index) => map.set(member.memberId, memberSliceColor(index)));
+    ranked.forEach((member, index) => {
+      map.set(member.memberId, WHEEL_COLORS[index] || WHEEL_COLORS[WHEEL_COLORS.length - 1]);
+    });
     return map;
   }, [pool]);
   const total = pool.reduce((sum, member) => sum + member.points, 0);
   const selectedTotal = (selected?.tally || []).reduce((sum, member) => sum + member.points, 0);
   const currentTotal = (current?.tally || []).reduce((sum, member) => sum + member.points, 0);
   const history = useMemo(() => [...months].reverse(), [months]);
+  const directory = useMemo(() => {
+    const map = new Map();
+    for (const month of data.months || []) {
+      for (const member of month.tally || []) {
+        const memberId = String(member.memberId || '');
+        if (!memberId || map.has(memberId)) continue;
+        map.set(memberId, {
+          memberId,
+          name: member.name,
+          avatarUrl: member.avatarUrl,
+        });
+      }
+    }
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [data.months]);
   const absentIds = useMemo(
     () => new Set((selected?.absent || []).map((person) => person.memberId)),
     [selected],
@@ -487,6 +648,47 @@ export default function WinsChallenge({ data }) {
   }, [spinMonths, monthKey, winner]);
 
   useEffect(() => {
+    if (!loginOpen) return undefined;
+    const root = loginRef.current;
+    root?.querySelector('input')?.focus();
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setLoginOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !root) return;
+      const nodes = [...root.querySelectorAll('button, input')];
+      if (!nodes.length) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [loginOpen]);
+
+  useEffect(() => {
+    if (!guestNotice) return undefined;
+    const onKey = (event) => {
+      if (event.key === 'Escape') setGuestNotice(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [guestNotice]);
+
+  useEffect(() => {
     if (!winner) {
       setBillsOn(false);
       return undefined;
@@ -522,6 +724,98 @@ export default function WinsChallenge({ data }) {
     };
   }, [winner]);
 
+  function openReveal(month) {
+    if (!month?.winner) return;
+    setReveal({
+      name: month.winner.name,
+      avatarUrl: month.winner.avatarUrl,
+      month: month.month,
+      label: month.label,
+      prize: month.prize || '',
+    });
+  }
+
+  function openEditor(month) {
+    const match = directory.find((member) => member.name === month.winner?.name);
+    setEditorError('');
+    setEditor({
+      month: month.month,
+      label: month.label,
+      prize: month.prize || '',
+      memberId: match?.memberId || '',
+      hadWinner: Boolean(month.winner),
+      currentName: month.winner?.name || '',
+      query: '',
+    });
+  }
+
+  async function saveAssignment({ monthKey, label, member, prize, hadWinner, currentName }) {
+    if (saving || !data.storageReady) return;
+    if (hadWinner && member && member.name !== currentName) {
+      const ok = window.confirm(`Replace ${currentName} as the ${label} winner with ${member.name}?`);
+      if (!ok) return;
+    }
+    setSaving(true);
+    setEditorError('');
+    setSaveError('');
+    try {
+      const res = await fetch('/api/wins-challenge/draw', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-wins-admin-key': window.localStorage.getItem(ADMIN_STORAGE) || '',
+        },
+        body: JSON.stringify({
+          month: monthKey,
+          action: 'assign',
+          memberId: member?.memberId || '',
+          prize,
+        }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const message = payload.error || 'Could not save that.';
+        setEditorError(message);
+        setSaveError(message);
+        setSaving(false);
+        return;
+      }
+      const drawing = payload.drawing || {};
+      const savedPrize = typeof drawing.prize === 'string' && drawing.prize
+        ? drawing.prize
+        : prize;
+      const savedWinner = drawing.assignedWinner || drawing.finalWinner;
+      setMonths((prev) => prev.map((month) => {
+        if (month.month !== monthKey) return month;
+        const next = { ...month, prize: savedPrize || month.prize };
+        if (savedWinner) {
+          next.winner = {
+            name: savedWinner.name,
+            avatarUrl: savedWinner.avatarUrl,
+            sourceUrl: null,
+          };
+          next.winnerSource = 'drawing';
+        }
+        return next;
+      }));
+      setSaving(false);
+      setEditor(null);
+      setWinner(null);
+      if (savedWinner) {
+        setReveal({
+          name: savedWinner.name,
+          avatarUrl: savedWinner.avatarUrl,
+          month: monthKey,
+          label,
+          prize: savedPrize || '',
+        });
+      }
+    } catch {
+      setEditorError('Could not save that.');
+      setSaving(false);
+    }
+  }
+
   async function signIn(event) {
     event.preventDefault();
     if (signingIn) return;
@@ -544,6 +838,7 @@ export default function WinsChallenge({ data }) {
       setLoginPassword('');
       setAdmin(true);
       setAdminError('');
+      setLoginOpen(false);
     } catch {
       setAdminError('That login did not work.');
     }
@@ -575,7 +870,11 @@ export default function WinsChallenge({ data }) {
   }
 
   function spin() {
-    if (!adminRef.current || spinningRef.current || !slices.length || !selected || selected.winner) return;
+    if (!adminRef.current) {
+      if (!spinningRef.current) setGuestNotice(true);
+      return;
+    }
+    if (spinningRef.current || !slices.length || !selected || selected.winner) return;
     const random = cryptoRandom;
     const slice = slices[Math.floor(random() * slices.length)];
     const member = slice.member;
@@ -601,6 +900,14 @@ export default function WinsChallenge({ data }) {
       setSpinning(false);
       setWinner(member);
       setSaveError('');
+      setSpins((prev) => [...prev, {
+        n: prev.length + 1,
+        month: selected.month,
+        label: selected.label,
+        memberId: member.memberId,
+        name: member.name,
+        avatarUrl: member.avatarUrl,
+      }]);
       setAnnounce(`${member.name}, ${selected.label}. ${member.points} ${pointWord(member.points)}.`);
     };
 
@@ -651,13 +958,14 @@ export default function WinsChallenge({ data }) {
         return;
       }
       const drawing = payload.drawing || { absent: [], finalWinner: null };
+      const locked = drawing.finalWinner;
       setMonths((prev) => prev.map((month) => {
         if (month.month !== selected.month) return month;
         const next = { ...month, absent: drawing.absent || [] };
-        if (drawing.finalWinner) {
+        if (locked) {
           next.winner = {
-            name: drawing.finalWinner.name,
-            avatarUrl: drawing.finalWinner.avatarUrl,
+            name: locked.name,
+            avatarUrl: locked.avatarUrl,
             sourceUrl: null,
           };
           next.winnerSource = 'drawing';
@@ -666,6 +974,15 @@ export default function WinsChallenge({ data }) {
       }));
       setSaving(false);
       setWinner(null);
+      if (locked) {
+        setReveal({
+          name: locked.name,
+          avatarUrl: locked.avatarUrl,
+          month: selected.month,
+          label: selected.label,
+          prize: (months.find((month) => month.month === selected.month)?.prize) || '',
+        });
+      }
       if (action === 'absent') setRespin(true);
     } catch {
       setSaveError('Could not save that.');
@@ -685,88 +1002,32 @@ export default function WinsChallenge({ data }) {
         <a href="/" aria-label="The Serial Sales Community, home">
           <img src="/images/logo-white-bg.png" alt="" className="wc-nav__logo" />
         </a>
+        <p className="wc-nav__title">Wins Challenge</p>
+        {adminReady && !admin && (
+          <button type="button" className="wc-nav__signin" onClick={() => { setAdminError(''); setLoginOpen(true); }}>
+            Admin Sign In
+          </button>
+        )}
       </header>
 
       <main className="wc-wrap">
         <p className="wc-sr" aria-live="polite">{announce}</p>
 
-        <section className="wc-hero" id="wheel">
-          <div className="wc-hero__copy">
-            <span className="wc-eyebrow">Every month</span>
-            <h1 className="wc-h1">Wins <span className="wc-accent">Challenge</span></h1>
-            <p className="wc-lead">
-              Post a qualifying win in the Wins channel. Each point is its own slice. End of the month, one slice gets pulled.
-            </p>
-            <p className="wc-note" id={noteId}>
-              {admin
-                ? 'Drawing mode. A name is not final until you lock it.'
-                : 'The drawing gets called from this page. The winner shows up in the history once it is locked.'}
-            </p>
-            <nav className="wc-jumps" aria-label="On this page">
-              <a href="#wheel">Spin</a>
-              <a href="#tally">Tally</a>
-              <a href="#history">Winners</a>
-            </nav>
-            {data.spaceUrl && (
-              <a className="wc-textlink" href={data.spaceUrl} target="_blank" rel="noopener noreferrer">
-                Open the Wins channel
-              </a>
-            )}
-          </div>
-
-          <div className="wc-hero__wheel">
-            <span className="wc-eyebrow">{admin ? 'Drawing mode' : 'The wheel'}</span>
-            <h2 className="wc-h2">{admin ? 'Spin the wheel' : 'The odds'}</h2>
-            <p className="wc-help">Months with a locked winner are not on this list.</p>
-            {adminError && <p className="wc-save-error">{adminError}</p>}
-
-            {adminReady && !admin && (
-              <form className="wc-login" onSubmit={signIn}>
-                <label className="wc-select-label" htmlFor={`${selectId}-email`}>Email</label>
-                <input
-                  id={`${selectId}-email`}
-                  className="wc-field"
-                  type="email"
-                  name="email"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  value={loginEmail}
-                  onChange={(event) => setLoginEmail(event.target.value)}
-                  required
-                />
-                <label className="wc-select-label" htmlFor={`${selectId}-password`}>Password</label>
-                <input
-                  id={`${selectId}-password`}
-                  className="wc-field"
-                  type="password"
-                  name="password"
-                  autoComplete="current-password"
-                  value={loginPassword}
-                  onChange={(event) => setLoginPassword(event.target.value)}
-                  required
-                />
-                <button className="btn-brand" type="submit" disabled={signingIn}>
-                  {signingIn ? 'Signing in' : 'Sign in'}
-                </button>
-              </form>
-            )}
-
-            <label className="wc-select-label" htmlFor={selectId}>Month</label>
-            <select
-              id={selectId}
-              className="wc-select"
-              value={spinMonths.some((month) => month.month === selected?.month) ? selected.month : ''}
-              disabled={spinning || spinMonths.length === 0}
-              onChange={(event) => selectMonth(event.target.value)}
+        <section className="wc-top" id="wheel">
+            <div
+              className="wc-stage"
+              ref={stageRef}
+              onClick={spin}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  spin();
+                }
+              }}
+              role="button"
+              tabIndex={0}
+              aria-label={admin ? 'Spin the wheel' : 'The wheel. Sign in as an admin to spin.'}
             >
-              {spinMonths.length === 0 && <option value="">No open month</option>}
-              {spinMonths.map((month) => (
-                <option key={month.month} value={month.month}>{month.label}</option>
-              ))}
-            </select>
-
-            <div className="wc-stage" ref={stageRef}>
               <svg className="wc-pointer" viewBox="0 0 36 32" aria-hidden="true">
                 <path d="M18 30 L2.5 6.5 Q18 0 33.5 6.5 Z" fill="#f7f7f5" stroke="#0c2230" strokeWidth="2.4" />
               </svg>
@@ -801,6 +1062,19 @@ export default function WinsChallenge({ data }) {
                 Group
               </button>
             </div>
+            <label className="wc-select-label" htmlFor={selectId}>Month</label>
+            <select
+              id={selectId}
+              className="wc-select"
+              value={spinMonths.some((month) => month.month === selected?.month) ? selected.month : ''}
+              disabled={spinning || spinMonths.length === 0}
+              onChange={(event) => selectMonth(event.target.value)}
+            >
+              {spinMonths.length === 0 && <option value="">No open month</option>}
+              {spinMonths.map((month) => (
+                <option key={month.month} value={month.month}>{month.label}</option>
+              ))}
+            </select>
             {!!selected?.absent?.length && (
               <p className="wc-offwheel">Off this spin: {selected.absent.map((person) => person.name).join(', ')}</p>
             )}
@@ -812,7 +1086,6 @@ export default function WinsChallenge({ data }) {
                 onClick={spin}
                 disabled={!adminReady || spinning || slices.length === 0 || !data.storageReady}
                 ref={spinBtnRef}
-                aria-describedby={noteId}
               >
                 {spinning ? 'Spinning' : slices.length && selected ? `Spin ${selected.label}` : 'Nothing to spin'}
               </button>
@@ -820,7 +1093,37 @@ export default function WinsChallenge({ data }) {
             {admin && !data.storageReady && (
               <p className="wc-save-error">Drawing storage is not configured.</p>
             )}
-          </div>
+            {admin && spins.length > 0 && (
+              <ol className="wc-spins" aria-label="Spins this session">
+                {spins.map((spin) => (
+                  <li className="wc-spins__item" key={`${spin.month}-${spin.n}`}>
+                    <span className="wc-spins__n">{ordinal(spin.n)} spin</span>
+                    <span className="wc-spins__who">
+                      <Avatar name={spin.name} url={spin.avatarUrl} size={32} />
+                      <span>{spin.name}</span>
+                    </span>
+                    <button
+                      type="button"
+                      className="wc-tool"
+                      disabled={saving || !data.storageReady}
+                      onClick={() => {
+                        const month = months.find((item) => item.month === spin.month);
+                        saveAssignment({
+                          monthKey: spin.month,
+                          label: spin.label,
+                          member: spin,
+                          prize: month?.prize || '',
+                          hadWinner: Boolean(month?.winner),
+                          currentName: month?.winner?.name || '',
+                        });
+                      }}
+                    >
+                      Assign as {spin.label} winner
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
         </section>
 
         {showPastBoard && (
@@ -834,72 +1137,263 @@ export default function WinsChallenge({ data }) {
         )}
 
         <section className="wc-block" id="tally">
-          <span className="wc-eyebrow">This month</span>
-          <h2 className="wc-h2">Running tally</h2>
-          <p className="wc-sub">
-            {current ? current.label : 'This month'}, sorted by points. Ties keep the same rank.
-            {showPastBoard ? ' This stays on the live month, even if the wheel is on another one.' : ''}
-          </p>
-          {data.updatedLabel && (
-            <p className="wc-updated">Updated {data.updatedLabel}.</p>
-          )}
-
-          <h3 className="wc-h3">Point values</h3>
-          <ul className="wc-legend">
-            {data.tiers.map((tier) => (
-              <li className="wc-legend__item" key={tier.topic}>
-                <span>{tier.topic}</span>
-                <span className="wc-legend__pts">{tier.points}</span>
-              </li>
-            ))}
-          </ul>
-
-          <TallyList tally={current?.tally || []} total={currentTotal} absentIds={currentAbsentIds} />
+          <button
+            type="button"
+            className="wc-tally__toggle"
+            aria-expanded={tallyOpen}
+            aria-controls="wc-tally-panel"
+            onClick={() => setTallyOpen((open) => !open)}
+          >
+            <span className="wc-tally__label">
+              <span className="wc-tally__title">Running tally</span>
+              <span className="wc-tally__count">
+                {(current?.tally || []).length} {(current?.tally || []).length === 1 ? 'entrant' : 'entrants'}
+              </span>
+            </span>
+            <svg className={`wc-tally__chevron${tallyOpen ? ' is-open' : ''}`} viewBox="0 0 12 8" aria-hidden="true">
+              <path d="M1 1.5 L6 6.5 L11 1.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          </button>
+          <div id="wc-tally-panel" className={`wc-tally__panel${tallyOpen ? ' is-open' : ''}`}>
+            <div>
+              {data.updatedLabel && (
+                <p className="wc-updated">Updated {data.updatedLabel}.</p>
+              )}
+              <h3 className="wc-h3">Point values</h3>
+              <ul className="wc-legend">
+                {data.tiers.map((tier) => (
+                  <li className="wc-legend__item" key={tier.topic} title={`${tier.topic}, ${tier.points} points`}>
+                    <span className="wc-legend__name">{tier.topic}</span>
+                    <span className="wc-legend__pts">{tier.points}</span>
+                  </li>
+                ))}
+              </ul>
+              <TallyList tally={current?.tally || []} total={currentTotal} absentIds={currentAbsentIds} />
+            </div>
+          </div>
         </section>
 
         <section className="wc-block" id="history">
           <span className="wc-eyebrow">On the books</span>
           <h2 className="wc-h2">Winner history</h2>
           <p className="wc-sub">
-            January 2025 through now. If we never called a winner, it says Unknown.
+            January 2025 through now. The prize sits with the month. If we never called a winner, it says Unknown.
           </p>
           <ol className="wc-hist">
             {history.map((month) => {
               const year = month.month.slice(0, 4);
               const showYear = year !== historyYear;
               historyYear = year;
-              return (
-                <li key={month.month} className="wc-hist__item">
-                  {showYear && <div className="wc-year">{year}</div>}
-                  <div className="wc-hist__row">
+              const card = (
+                <>
+                  <div className="wc-hist__when">
                     <span className="wc-hist__month">{month.label}</span>
+                    {month.prize && <span className="wc-hist__prize">{month.prize}</span>}
+                  </div>
+                  {month.winner ? (
+                    <span className="wc-hist__who">
+                      <Avatar name={month.winner.name} url={month.winner.avatarUrl} size={40} />
+                      <span>{month.winner.name}</span>
+                    </span>
+                  ) : (
+                    <span className="wc-hist__unknown">Unknown</span>
+                  )}
+                </>
+              );
+              return [
+                showYear ? <li key={year} className="wc-year">{year}</li> : null,
+                <li key={month.month} className="wc-hist__item">
+                  <div className={`wc-hist__card${admin ? ' wc-hist__card--admin' : ''}`}>
                     {month.winner ? (
-                      <span className="wc-hist__who">
-                        <Avatar name={month.winner.name} url={month.winner.avatarUrl} size={36} />
-                        {month.winner.sourceUrl ? (
-                          <a
-                            href={month.winner.sourceUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="Winner announcement"
-                          >
-                            {month.winner.name}
-                          </a>
-                        ) : (
-                          <span>{month.winner.name}</span>
-                        )}
-                      </span>
+                      <button type="button" className="wc-hist__open" onClick={() => openReveal(month)}>
+                        {card}
+                      </button>
                     ) : (
-                      <span className="wc-hist__unknown">Unknown</span>
+                      <div className="wc-hist__open">{card}</div>
+                    )}
+                    {admin && (
+                      <button type="button" className="wc-hist__edit" onClick={() => openEditor(month)}>
+                        Edit
+                      </button>
                     )}
                   </div>
                   {drawingLine(month) && <p className="wc-drawlog">{drawingLine(month)}</p>}
-                </li>
-              );
+                </li>,
+              ];
             })}
           </ol>
         </section>
       </main>
+
+      {guestNotice && (
+        <div className="wc-notice" onClick={() => setGuestNotice(false)}>
+          <div
+            className="wc-notice__card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wc-guest-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="wc-notice__text" id="wc-guest-title">
+              Only admins can spin the wheel. The winner is drawn live at the end of the month.
+            </p>
+            <div className="wc-notice__actions">
+              <button type="button" className="btn-brand" onClick={() => setGuestNotice(false)}>OK</button>
+              <button
+                type="button"
+                className="wc-notice__link"
+                onClick={() => { setGuestNotice(false); setAdminError(''); setLoginOpen(true); }}
+              >
+                Admin sign in
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {loginOpen && (
+        <div className="wc-modal" onClick={() => !signingIn && setLoginOpen(false)}>
+          <form
+            className="wc-modal__card wc-login"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wc-login-title"
+            ref={loginRef}
+            tabIndex={-1}
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={signIn}
+          >
+            <h2 className="wc-h2" id="wc-login-title">Admin Sign In</h2>
+            <label className="wc-select-label" htmlFor={`${selectId}-email`}>Email</label>
+            <input
+              id={`${selectId}-email`}
+              className="wc-field"
+              type="email"
+              name="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={loginEmail}
+              onChange={(event) => setLoginEmail(event.target.value)}
+              required
+            />
+            <label className="wc-select-label" htmlFor={`${selectId}-password`}>Password</label>
+            <input
+              id={`${selectId}-password`}
+              className="wc-field"
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              value={loginPassword}
+              onChange={(event) => setLoginPassword(event.target.value)}
+              required
+            />
+            {adminError && <p className="wc-save-error">{adminError}</p>}
+            <button className="btn-brand" type="submit" disabled={signingIn}>
+              {signingIn ? 'Signing in' : 'Sign in'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {reveal && (
+        <div className="wc-reveal" onClick={() => setReveal(null)}>
+          {!prefersReducedMotion() && <Confetti />}
+          <div
+            className="wc-reveal__card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wc-reveal-name"
+            tabIndex={-1}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="wc-eyebrow">Winner</p>
+            <div className="wc-reveal__avatar">
+              <Avatar name={reveal.name} url={reveal.avatarUrl} size={128} />
+            </div>
+            <h2 className="wc-reveal__name" id="wc-reveal-name">{reveal.name}</h2>
+            <p className="wc-reveal__month">{reveal.label}</p>
+            {reveal.prize && <p className="wc-reveal__prize">{reveal.prize}</p>}
+            <PrizePhoto month={reveal.month} className="wc-reveal__photo" />
+            <button type="button" className="btn-brand" onClick={() => setReveal(null)}>Close</button>
+          </div>
+        </div>
+      )}
+
+      {editor && (
+        <div className="wc-modal" onClick={() => !saving && setEditor(null)}>
+          <div
+            className="wc-modal__card wc-picker"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wc-editor-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="wc-eyebrow">Assign</p>
+            <h2 className="wc-h2" id="wc-editor-title">{editor.label}</h2>
+            <label className="wc-select-label" htmlFor="wc-prize">Prize</label>
+            <input
+              id="wc-prize"
+              className="wc-field"
+              value={editor.prize}
+              maxLength={160}
+              onChange={(event) => setEditor({ ...editor, prize: event.target.value })}
+            />
+            <label className="wc-select-label" htmlFor="wc-member-search">Winner</label>
+            <input
+              id="wc-member-search"
+              className="wc-field"
+              placeholder="Search members"
+              value={editor.query}
+              onChange={(event) => setEditor({ ...editor, query: event.target.value })}
+            />
+            <ul className="wc-picker__list">
+              {directory
+                .filter((member) => member.name.toLowerCase().includes(editor.query.trim().toLowerCase()))
+                .map((member) => (
+                  <li key={member.memberId}>
+                    <button
+                      type="button"
+                      className={`wc-picker__person${editor.memberId === member.memberId ? ' is-on' : ''}`}
+                      onClick={() => setEditor({ ...editor, memberId: member.memberId })}
+                    >
+                      <Avatar name={member.name} url={member.avatarUrl} size={32} />
+                      <span>{member.name}</span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+            {editorError && <p className="wc-save-error">{editorError}</p>}
+            <div className="wc-modal__actions">
+              <button type="button" className="wc-btn-ghost" onClick={() => setEditor(null)} disabled={saving}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-brand"
+                disabled={saving || !data.storageReady}
+                onClick={() => {
+                  const member = directory.find((item) => item.memberId === editor.memberId) || null;
+                  if (!member && !editor.hadWinner) {
+                    setEditorError('Choose a winner.');
+                    return;
+                  }
+                  saveAssignment({
+                    monthKey: editor.month,
+                    label: editor.label,
+                    member,
+                    prize: editor.prize,
+                    hadWinner: editor.hadWinner,
+                    currentName: editor.currentName,
+                  });
+                }}
+              >
+                {saving ? 'Saving' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {winner && selected && (
         <div className="wc-modal">

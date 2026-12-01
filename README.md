@@ -94,7 +94,8 @@ Names in the file must be first name plus last initial (`Alex P.`). A single fir
 - `generatedAt`: ISO timestamp for when the file was built.
 - `tiers`: topic name to point value. The page sorts these highest first.
 - `months`: oldest first. `month` is `YYYY-MM`.
-- `winner`: `null`, or `{ name, avatarUrl, sourceUrl }`. `sourceUrl` is the announcement post. `null` means unknown. The API replaces a null winner with `{ name, avatarUrl, sourceUrl: null }` when a drawing final winner is locked.
-- `drawing`: API only. `{ absent: [{ memberId, name, avatarUrl, at }], finalWinner: null or the same person shape }`. `at` is an ISO timestamp. Not stored in the tally file.
+- `winner`: `null`, or `{ name, avatarUrl, sourceUrl }`. `sourceUrl` is the announcement post. `null` means unknown. The API replaces a null winner with `{ name, avatarUrl, sourceUrl: null }` when a drawing final winner is locked. Do not infer a winner from the leaderboard.
+- `prize`: short formal prize line shown beside the month. A month can have a prize before the winner is called.
+- `drawing`: API only. `{ absent, finalWinner, assignedWinner, prize }`. `assignedWinner` is an admin pick and replaces the file winner on the page. `prize` is an optional override of the file prize. Not stored in the tally file. A signed-in admin can assign a member and edit the prize. Do not infer a winner from the leaderboard.
 - `tally`: one object per member. `points` is the slice weight. When `entries` lists the posts, those points must add up to `points`, and `entries[].topic` should be a key in `tiers`. An empty `entries` list means the per-post tiers are unknown: the page shows the point total and leaves the tier line off.
 - `meta`: notes for the bot. The page only reads `meta.spaceUrl`.
