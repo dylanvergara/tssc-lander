@@ -29,7 +29,7 @@ export async function POST(request) {
   if (!originAllowed(request)) return fail(403, 'Forbidden.');
   if (limited(clientIp(request))) return fail(429, 'Slow down.');
   if (!adminAuthorized(request.headers.get('x-wins-admin-key'))) {
-    return fail(401, 'That key did not work.');
+    return fail(401, 'That login did not work.');
   }
 
   let body;

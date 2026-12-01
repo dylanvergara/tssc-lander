@@ -1293,6 +1293,18 @@ body:has(.tpt-page) > .formkit-form { margin: 0 auto !important; display: block 
 }
 .wc-select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .wc-select:disabled { opacity: 0.55; }
+.wc-login {
+  width: 100%; max-width: 440px; margin: 0 auto 16px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.wc-field {
+  width: 100%; background: #141414; color: var(--white);
+  border: 1px solid rgba(182,205,222,0.28); border-radius: var(--radius-sm);
+  padding: 14px; font-family: var(--font-sans); font-size: 16px; font-weight: 600;
+}
+.wc-field:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.wc-login .btn-brand { width: 100%; margin-top: 6px; }
+.wc-login .btn-brand:disabled { opacity: 0.55; cursor: default; transform: none; box-shadow: none; }
 
 .wc-stage {
   position: relative; width: min(100%, 440px); margin: 6px auto 0; aspect-ratio: 1;
