@@ -1421,8 +1421,17 @@ body:has(.tpt-page) > .formkit-form { margin: 0 auto !important; display: block 
   padding: 12px 14px; background: var(--card-dark);
   border: 1px solid var(--border-lt); border-radius: var(--radius-sm);
 }
-.wc-hist__month { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.88); }
-.wc-hist__who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wc-hist__when {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px;
+  min-width: 0; flex: 1;
+}
+.wc-hist__month { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.88); flex: 0 0 auto; }
+.wc-hist__prize {
+  font-size: 12px; font-weight: 500; line-height: 1.35;
+  color: rgba(182,205,222,0.72);
+  flex: 1 1 140px; min-width: 0;
+}
+.wc-hist__who { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
 .wc-hist__who span, .wc-hist__who a {
   font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--white);
 }

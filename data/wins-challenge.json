@@ -12,27 +12,51 @@
   "months": [
     {
       "month": "2025-01",
-      "winner": null,
-      "tally": []
+      "winner": {
+        "name": "Zion M.",
+        "avatarUrl": "https://app.circle.so/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCTkJzL1FVPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--809d56e3181bf3258d8c9759940b911b007c69b1/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaDdDRG9MWm05eWJXRjBTU0lJY0c1bkJqb0dSVlE2RkhKbGMybDZaVjkwYjE5c2FXMXBkRnNIYVFJc0FXa0NMQUU2Q25OaGRtVnlld1k2Q25OMGNtbHdWQT09IiwiZXhwIjpudWxsLCJwdXIiOiJ2YXJpYXRpb24ifX0=--86d5a93b1fb9d9a40ce4e61c041294c46ab790a5/profile-pic-10.png",
+        "sourceUrl": null
+      },
+      "tally": [],
+      "prize": "Standing desk and walking pad"
     },
     {
       "month": "2025-02",
-      "winner": null,
-      "tally": []
+      "winner": {
+        "name": "Noah B.",
+        "avatarUrl": "https://app.circle.so/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCSDYzL0FVPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--9f9e34b81413d3f6a0d70d24a03ed70fec80d086/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaDdDRG9MWm05eWJXRjBTU0lJY0c1bkJqb0dSVlE2RkhKbGMybDZaVjkwYjE5c2FXMXBkRnNIYVFJc0FXa0NMQUU2Q25OaGRtVnlld1k2Q25OMGNtbHdWQT09IiwiZXhwIjpudWxsLCJwdXIiOiJ2YXJpYXRpb24ifX0=--86d5a93b1fb9d9a40ce4e61c041294c46ab790a5/avatar_43500869.jpg",
+        "sourceUrl": null
+      },
+      "tally": [],
+      "prize": "Mini-fridge with a beverage of your choice"
     },
     {
       "month": "2025-03",
-      "winner": null,
-      "tally": []
+      "winner": {
+        "name": "Wiktor D.",
+        "avatarUrl": "https://app.circle.so/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCR2FvL1FVPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--7f15eb37070b96eb71548467960202c760370f2c/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaDdDRG9MWm05eWJXRjBTU0lJYW5CbkJqb0dSVlE2RkhKbGMybDZaVjkwYjE5c2FXMXBkRnNIYVFJc0FXa0NMQUU2Q25OaGRtVnlld1k2Q25OMGNtbHdWQT09IiwiZXhwIjpudWxsLCJwdXIiOiJ2YXJpYXRpb24ifX0=--67365f61f655fbc86c65a51f2e9992ab818c41cd/IMG_20250309_204636.jpg",
+        "sourceUrl": null
+      },
+      "tally": [],
+      "prize": "Shure MV7X and Rode boom arm"
     },
     {
       "month": "2025-04",
-      "winner": null,
-      "tally": []
+      "winner": {
+        "name": "Jon K.",
+        "avatarUrl": "https://app.circle.so/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCQ1VuYndvPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--c670472a417be6aee8272c4202add8f982e34e91/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaDdDRG9MWm05eWJXRjBTU0lJY0c1bkJqb0dSVlE2RkhKbGMybDZaVjkwYjE5c2FXMXBkRnNIYVFJc0FXa0NMQUU2Q25OaGRtVnlld1k2Q25OMGNtbHdWQT09IiwiZXhwIjpudWxsLCJwdXIiOiJ2YXJpYXRpb24ifX0=--86d5a93b1fb9d9a40ce4e61c041294c46ab790a5/main%20main%20profile%20pic.png",
+        "sourceUrl": null
+      },
+      "tally": [],
+      "prize": "Round-trip flight to Austin (up to $400)"
     },
     {
       "month": "2025-05",
-      "winner": null,
+      "winner": {
+        "name": "Aaron F.",
+        "avatarUrl": "https://app.circle.so/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCQTZhdlFjPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--2d51c7394b22c7d0b4183e7e4aa6a0c705060740/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaDdDRG9MWm05eWJXRjBTU0lKYW5CbFp3WTZCa1ZVT2hSeVpYTnBlbVZmZEc5ZmJHbHRhWFJiQjJrQ0xBRnBBaXdCT2dwellYWmxjbnNHT2dwemRISnBjRlE9IiwiZXhwIjpudWxsLCJwdXIiOiJ2YXJpYXRpb24ifX0=--ef295ed08e817a599d692fd6d8761673d3ed547f/IMG_8171.jpeg",
+        "sourceUrl": null
+      },
       "tally": [
         {
           "memberId": "9740528",
@@ -48,17 +72,28 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "CASABREWS Ultra Espresso Machine"
     },
     {
       "month": "2025-06",
-      "winner": null,
-      "tally": []
+      "winner": {
+        "name": "Josh H.",
+        "avatarUrl": "https://app.circle.so/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCSjhab3djPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--9983f217dcdb6b36d6a75bb643bd288fdb6215d7/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaDdDRG9MWm05eWJXRjBTU0lKYW5CbFp3WTZCa1ZVT2hSeVpYTnBlbVZmZEc5ZmJHbHRhWFJiQjJrQ0xBRnBBaXdCT2dwellYWmxjbnNHT2dwemRISnBjRlE9IiwiZXhwIjpudWxsLCJwdXIiOiJ2YXJpYXRpb24ifX0=--ef295ed08e817a599d692fd6d8761673d3ed547f/IMG_0396.jpeg",
+        "sourceUrl": null
+      },
+      "tally": [],
+      "prize": "JBL Xtreme 4 Bluetooth speaker"
     },
     {
       "month": "2025-07",
-      "winner": null,
-      "tally": []
+      "winner": {
+        "name": "Paul S.",
+        "avatarUrl": null,
+        "sourceUrl": null
+      },
+      "tally": [],
+      "prize": "VIP ticket to the ATX meetup"
     },
     {
       "month": "2025-08",
@@ -350,7 +385,8 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "WHOOP Peak and 12-month subscription"
     },
     {
       "month": "2025-09",
@@ -684,7 +720,8 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "Ember Travel Mug 2"
     },
     {
       "month": "2025-10",
@@ -1110,7 +1147,8 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "Keurig K-Duo Coffee Maker + K-Cups"
     },
     {
       "month": "2025-11",
@@ -1468,7 +1506,8 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "Drool Art poster and frame"
     },
     {
       "month": "2025-12",
@@ -2120,7 +2159,8 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "Shure microphone, boom arm, and blue-light blockers"
     },
     {
       "month": "2026-01",
@@ -2678,7 +2718,8 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "Apple AirPods Max"
     },
     {
       "month": "2026-02",
@@ -2988,7 +3029,8 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "Custom TSSC Yeti beverage bucket"
     },
     {
       "month": "2026-03",
@@ -3336,7 +3378,8 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "$400 Airbnb gift card"
     },
     {
       "month": "2026-04",
@@ -3792,7 +3835,8 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "40mm stainless steel Tissot PRX"
     },
     {
       "month": "2026-05",
@@ -4062,11 +4106,16 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "Premium cigar humidor cabinet"
     },
     {
       "month": "2026-06",
-      "winner": null,
+      "winner": {
+        "name": "Filip M.",
+        "avatarUrl": "https://app.circle.so/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCREdJdUFnPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--ef91e9d828b16e382ee6dfd3a69a03f23f3b1aee/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaDdDRG9MWm05eWJXRjBTU0lJU2xCSEJqb0dSVlE2RkhKbGMybDZaVjkwYjE5c2FXMXBkRnNIYVFJc0FXa0NMQUU2Q25OaGRtVnlld1k2Q25OMGNtbHdWQT09IiwiZXhwIjpudWxsLCJwdXIiOiJ2YXJpYXRpb24ifX0=--47f3253c2b9b183528e3489d09290bffb84349e5/IMG_9058.JPG",
+        "sourceUrl": null
+      },
       "tally": [
         {
           "memberId": "1834119",
@@ -4544,11 +4593,16 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "Custom TSSC carbon steel katana"
     },
     {
       "month": "2026-07",
-      "winner": null,
+      "winner": {
+        "name": "Brandon H.",
+        "avatarUrl": "https://app.circle.so/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCRWhGL1FjPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--e49ba9ba755044d2645e17a51d7c0b4c2e7a4a4e/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaDdDRG9MWm05eWJXRjBTU0lJY0c1bkJqb0dSVlE2RkhKbGMybDZaVjkwYjE5c2FXMXBkRnNIYVFJc0FXa0NMQUU2Q25OaGRtVnlld1k2Q25OMGNtbHdWQT09IiwiZXhwIjpudWxsLCJwdXIiOiJ2YXJpYXRpb24ifX0=--86d5a93b1fb9d9a40ce4e61c041294c46ab790a5/Fear%20Profile%20512.png",
+        "sourceUrl": null
+      },
       "tally": [
         {
           "memberId": "1834119",
@@ -5008,7 +5062,8 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "Bose Companion 2 Series III speakers"
     },
     {
       "month": "2026-08",
@@ -5398,7 +5453,8 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "Apple AirPods Pro 3"
     },
     {
       "month": "2026-09",
@@ -6034,11 +6090,16 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "TSSC-branded Ray-Ban Wayfarer sunglasses"
     },
     {
       "month": "2026-10",
-      "winner": null,
+      "winner": {
+        "name": "Ruhi M.",
+        "avatarUrl": "https://app.circle.so/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCQzZkcGdvPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--e1afa6e5f7bb11c60c9713bb57b2b2e0643f157e/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaDdDRG9MWm05eWJXRjBTU0lKYW5CbFp3WTZCa1ZVT2hSeVpYTnBlbVZmZEc5ZmJHbHRhWFJiQjJrQ0xBRnBBaXdCT2dwellYWmxjbnNHT2dwemRISnBjRlE9IiwiZXhwIjpudWxsLCJwdXIiOiJ2YXJpYXRpb24ifX0=--ef295ed08e817a599d692fd6d8761673d3ed547f/67B1B003-ACAD-4053-9931-84AB3F777286_1_105_c.jpeg",
+        "sourceUrl": null
+      },
       "tally": [
         {
           "memberId": "60615094",
@@ -6530,7 +6591,8 @@
             }
           ]
         }
-      ]
+      ],
+      "prize": "15.6\" portable 1080p laptop monitor"
     },
     {
       "month": "2026-11",
@@ -6697,7 +6759,8 @@
           "points": 2,
           "entries": []
         }
-      ]
+      ],
+      "prize": "Rolling whiteboard and $50 Best Buy gift card"
     }
   ],
   "meta": {

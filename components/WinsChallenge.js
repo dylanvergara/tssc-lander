@@ -861,7 +861,7 @@ export default function WinsChallenge({ data }) {
           <span className="wc-eyebrow">On the books</span>
           <h2 className="wc-h2">Winner history</h2>
           <p className="wc-sub">
-            January 2025 through now. If we never called a winner, it says Unknown.
+            January 2025 through now. The prize sits with the month. If we never called a winner, it says Unknown.
           </p>
           <ol className="wc-hist">
             {history.map((month) => {
@@ -872,7 +872,10 @@ export default function WinsChallenge({ data }) {
                 <li key={month.month} className="wc-hist__item">
                   {showYear && <div className="wc-year">{year}</div>}
                   <div className="wc-hist__row">
-                    <span className="wc-hist__month">{month.label}</span>
+                    <div className="wc-hist__when">
+                      <span className="wc-hist__month">{month.label}</span>
+                      {month.prize && <span className="wc-hist__prize">{month.prize}</span>}
+                    </div>
                     {month.winner ? (
                       <span className="wc-hist__who">
                         <Avatar name={month.winner.name} url={month.winner.avatarUrl} size={36} />
