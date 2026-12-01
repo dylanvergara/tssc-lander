@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   activeTally,
@@ -16,6 +17,21 @@ import {
 } from '../lib/wins-format';
 
 const ADMIN_STORAGE = 'tssc-wins-admin-key';
+
+const PRIZE_PHOTOS = {
+  '2026-10': { src: '/images/wins-prizes/2026-10.webp', width: 730, height: 617, alt: '15.6 inch portable monitor extender' },
+  '2026-11': { src: '/images/wins-prizes/2026-11.webp', width: 620, height: 945, alt: '72 by 40 rolling whiteboard and a Best Buy gift card' },
+};
+
+const SHORT_TIER = {
+  'Life Changer': 'Life',
+  'Record Breaker': 'Record',
+  'Offer Accepted': 'Offer',
+  'Commission Earned': 'Commission',
+  'Community Assist': 'Assist',
+  'Interview Win': 'Interview',
+  'Other': 'Other',
+};
 
 function restRotation(slices) {
   if (!slices.length) return 0;
@@ -198,15 +214,21 @@ function Avatar({ name, url, size = 44 }) {
 
 function Chips({ items }) {
   if (!items?.length) return null;
+  const line = items.map((item) => `${item.topic} x${item.count}`).join(' · ');
+  return <p className="wc-tierline" title={line}>{line}</p>;
+}
+
+function PrizePhoto({ month, className }) {
+  const photo = PRIZE_PHOTOS[month];
+  if (!photo) return null;
   return (
-    <div className="wc-chips">
-      {items.map((item) => (
-        <span className="wc-chip" key={item.topic}>
-          <span>{item.topic} ×{item.count}</span>
-          <span className="wc-chip__pts">{item.points}</span>
-        </span>
-      ))}
-    </div>
+    <Image
+      className={className}
+      src={photo.src}
+      alt={photo.alt}
+      width={photo.width}
+      height={photo.height}
+    />
   );
 }
 
@@ -612,6 +634,7 @@ export default function WinsChallenge({ data }) {
     setReveal({
       name: month.winner.name,
       avatarUrl: month.winner.avatarUrl,
+      month: month.month,
       label: month.label,
       prize: month.prize || '',
     });
@@ -687,6 +710,7 @@ export default function WinsChallenge({ data }) {
         setReveal({
           name: savedWinner.name,
           avatarUrl: savedWinner.avatarUrl,
+          month: monthKey,
           label,
           prize: savedPrize || '',
         });
@@ -854,6 +878,7 @@ export default function WinsChallenge({ data }) {
         setReveal({
           name: locked.name,
           avatarUrl: locked.avatarUrl,
+          month: selected.month,
           label: selected.label,
           prize: (months.find((month) => month.month === selected.month)?.prize) || '',
         });
@@ -957,6 +982,13 @@ export default function WinsChallenge({ data }) {
                 <option key={month.month} value={month.month}>{month.label}</option>
               ))}
             </select>
+
+            {selected?.prize && PRIZE_PHOTOS[selected.month] && (
+              <figure className="wc-prize">
+                <PrizePhoto month={selected.month} className="wc-prize__photo" />
+                <figcaption>{selected.prize}</figcaption>
+              </figure>
+            )}
 
             <div className="wc-stage" ref={stageRef}>
               <svg className="wc-pointer" viewBox="0 0 36 32" aria-hidden="true">
@@ -1070,8 +1102,8 @@ export default function WinsChallenge({ data }) {
           <h3 className="wc-h3">Point values</h3>
           <ul className="wc-legend">
             {data.tiers.map((tier) => (
-              <li className="wc-legend__item" key={tier.topic}>
-                <span>{tier.topic}</span>
+              <li className="wc-legend__item" key={tier.topic} title={tier.topic}>
+                <span>{SHORT_TIER[tier.topic] || tier.topic}</span>
                 <span className="wc-legend__pts">{tier.points}</span>
               </li>
             ))}
@@ -1150,6 +1182,7 @@ export default function WinsChallenge({ data }) {
             <h2 className="wc-reveal__name" id="wc-reveal-name">{reveal.name}</h2>
             <p className="wc-reveal__month">{reveal.label}</p>
             {reveal.prize && <p className="wc-reveal__prize">{reveal.prize}</p>}
+            <PrizePhoto month={reveal.month} className="wc-reveal__photo" />
             <button type="button" className="btn-brand" onClick={() => setReveal(null)}>Close</button>
           </div>
         </div>
