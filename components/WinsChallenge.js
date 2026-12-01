@@ -421,7 +421,6 @@ function ordinal(n) {
 
 export default function WinsChallenge({ data }) {
   const selectId = useId();
-  const noteId = useId();
   const [months, setMonths] = useState(data.months);
   const spinMonths = useMemo(
     () => months.filter((month) => canSpin(month)),
@@ -442,6 +441,9 @@ export default function WinsChallenge({ data }) {
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [signingIn, setSigningIn] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [tallyOpen, setTallyOpen] = useState(false);
+  const [guestNotice, setGuestNotice] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [respin, setRespin] = useState(false);
@@ -458,6 +460,7 @@ export default function WinsChallenge({ data }) {
   const canvasRef = useRef(null);
   const stageRef = useRef(null);
   const dialogRef = useRef(null);
+  const loginRef = useRef(null);
   const spinBtnRef = useRef(null);
   const adminRef = useRef(false);
   const spinRef = useRef(() => {});
@@ -593,6 +596,47 @@ export default function WinsChallenge({ data }) {
     if (spinMonths[0]) setMonthKey(spinMonths[0].month);
     return undefined;
   }, [spinMonths, monthKey, winner]);
+
+  useEffect(() => {
+    if (!loginOpen) return undefined;
+    const root = loginRef.current;
+    root?.querySelector('input')?.focus();
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setLoginOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !root) return;
+      const nodes = [...root.querySelectorAll('button, input')];
+      if (!nodes.length) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [loginOpen]);
+
+  useEffect(() => {
+    if (!guestNotice) return undefined;
+    const onKey = (event) => {
+      if (event.key === 'Escape') setGuestNotice(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [guestNotice]);
 
   useEffect(() => {
     if (!winner) {
@@ -744,6 +788,7 @@ export default function WinsChallenge({ data }) {
       setLoginPassword('');
       setAdmin(true);
       setAdminError('');
+      setLoginOpen(false);
     } catch {
       setAdminError('That login did not work.');
     }
@@ -775,7 +820,11 @@ export default function WinsChallenge({ data }) {
   }
 
   function spin() {
-    if (!adminRef.current || spinningRef.current || !slices.length || !selected || selected.winner) return;
+    if (!adminRef.current) {
+      if (!spinningRef.current) setGuestNotice(true);
+      return;
+    }
+    if (spinningRef.current || !slices.length || !selected || selected.winner) return;
     const random = cryptoRandom;
     const slice = slices[Math.floor(random() * slices.length)];
     const member = slice.member;
@@ -903,95 +952,32 @@ export default function WinsChallenge({ data }) {
         <a href="/" aria-label="The Serial Sales Community, home">
           <img src="/images/logo-white-bg.png" alt="" className="wc-nav__logo" />
         </a>
+        <p className="wc-nav__title">Wins Challenge</p>
+        {adminReady && !admin && (
+          <button type="button" className="wc-nav__signin" onClick={() => { setAdminError(''); setLoginOpen(true); }}>
+            Sign in
+          </button>
+        )}
       </header>
 
       <main className="wc-wrap">
         <p className="wc-sr" aria-live="polite">{announce}</p>
 
-        <section className="wc-hero" id="wheel">
-          <div className="wc-hero__copy">
-            <span className="wc-eyebrow">Every month</span>
-            <h1 className="wc-h1">Wins <span className="wc-accent">Challenge</span></h1>
-            <p className="wc-lead">
-              Post a qualifying win in the Wins channel. Each point is its own slice. End of the month, one slice gets pulled.
-            </p>
-            <p className="wc-note" id={noteId}>
-              {admin
-                ? 'Drawing mode. A name is not final until you lock it.'
-                : 'The drawing gets called from this page. The winner shows up in the history once it is locked.'}
-            </p>
-            <nav className="wc-jumps" aria-label="On this page">
-              <a href="#wheel">Spin</a>
-              <a href="#tally">Tally</a>
-              <a href="#history">Winners</a>
-            </nav>
-            {data.spaceUrl && (
-              <a className="wc-textlink" href={data.spaceUrl} target="_blank" rel="noopener noreferrer">
-                Open the Wins channel
-              </a>
-            )}
-          </div>
-
-          <div className="wc-hero__wheel">
-            <span className="wc-eyebrow">{admin ? 'Drawing mode' : 'The wheel'}</span>
-            <h2 className="wc-h2">{admin ? 'Spin the wheel' : 'The odds'}</h2>
-            <p className="wc-help">Months with a locked winner are not on this list.</p>
-            {adminError && <p className="wc-save-error">{adminError}</p>}
-
-            {adminReady && !admin && (
-              <form className="wc-login" onSubmit={signIn}>
-                <label className="wc-select-label" htmlFor={`${selectId}-email`}>Email</label>
-                <input
-                  id={`${selectId}-email`}
-                  className="wc-field"
-                  type="email"
-                  name="email"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  value={loginEmail}
-                  onChange={(event) => setLoginEmail(event.target.value)}
-                  required
-                />
-                <label className="wc-select-label" htmlFor={`${selectId}-password`}>Password</label>
-                <input
-                  id={`${selectId}-password`}
-                  className="wc-field"
-                  type="password"
-                  name="password"
-                  autoComplete="current-password"
-                  value={loginPassword}
-                  onChange={(event) => setLoginPassword(event.target.value)}
-                  required
-                />
-                <button className="btn-brand" type="submit" disabled={signingIn}>
-                  {signingIn ? 'Signing in' : 'Sign in'}
-                </button>
-              </form>
-            )}
-
-            <label className="wc-select-label" htmlFor={selectId}>Month</label>
-            <select
-              id={selectId}
-              className="wc-select"
-              value={spinMonths.some((month) => month.month === selected?.month) ? selected.month : ''}
-              disabled={spinning || spinMonths.length === 0}
-              onChange={(event) => selectMonth(event.target.value)}
+        <section className="wc-top" id="wheel">
+            <div
+              className="wc-stage"
+              ref={stageRef}
+              onClick={spin}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  spin();
+                }
+              }}
+              role="button"
+              tabIndex={0}
+              aria-label={admin ? 'Spin the wheel' : 'The wheel. Sign in as an admin to spin.'}
             >
-              {spinMonths.length === 0 && <option value="">No open month</option>}
-              {spinMonths.map((month) => (
-                <option key={month.month} value={month.month}>{month.label}</option>
-              ))}
-            </select>
-
-            {selected?.prize && PRIZE_PHOTOS[selected.month] && (
-              <figure className="wc-prize">
-                <PrizePhoto month={selected.month} className="wc-prize__photo" />
-                <figcaption>{selected.prize}</figcaption>
-              </figure>
-            )}
-
-            <div className="wc-stage" ref={stageRef}>
               <svg className="wc-pointer" viewBox="0 0 36 32" aria-hidden="true">
                 <path d="M18 30 L2.5 6.5 Q18 0 33.5 6.5 Z" fill="#f7f7f5" stroke="#0c2230" strokeWidth="2.4" />
               </svg>
@@ -1026,6 +1012,19 @@ export default function WinsChallenge({ data }) {
                 Group
               </button>
             </div>
+            <label className="wc-select-label" htmlFor={selectId}>Month</label>
+            <select
+              id={selectId}
+              className="wc-select"
+              value={spinMonths.some((month) => month.month === selected?.month) ? selected.month : ''}
+              disabled={spinning || spinMonths.length === 0}
+              onChange={(event) => selectMonth(event.target.value)}
+            >
+              {spinMonths.length === 0 && <option value="">No open month</option>}
+              {spinMonths.map((month) => (
+                <option key={month.month} value={month.month}>{month.label}</option>
+              ))}
+            </select>
             {!!selected?.absent?.length && (
               <p className="wc-offwheel">Off this spin: {selected.absent.map((person) => person.name).join(', ')}</p>
             )}
@@ -1037,7 +1036,6 @@ export default function WinsChallenge({ data }) {
                 onClick={spin}
                 disabled={!adminReady || spinning || slices.length === 0 || !data.storageReady}
                 ref={spinBtnRef}
-                aria-describedby={noteId}
               >
                 {spinning ? 'Spinning' : slices.length && selected ? `Spin ${selected.label}` : 'Nothing to spin'}
               </button>
@@ -1076,7 +1074,6 @@ export default function WinsChallenge({ data }) {
                 ))}
               </ol>
             )}
-          </div>
         </section>
 
         {showPastBoard && (
@@ -1090,27 +1087,40 @@ export default function WinsChallenge({ data }) {
         )}
 
         <section className="wc-block" id="tally">
-          <span className="wc-eyebrow">This month</span>
-          <h2 className="wc-h2">Running tally</h2>
-          <p className="wc-sub">
-            {current ? current.label : 'This month'}, sorted by points. Ties keep the same rank.
-            {showPastBoard ? ' This stays on the live month, even if the wheel is on another one.' : ''}
-          </p>
-          {data.updatedLabel && (
-            <p className="wc-updated">Updated {data.updatedLabel}.</p>
-          )}
-
-          <h3 className="wc-h3">Point values</h3>
-          <ul className="wc-legend">
-            {data.tiers.map((tier) => (
-              <li className="wc-legend__item" key={tier.topic} title={tier.topic}>
-                <span>{SHORT_TIER[tier.topic] || tier.topic}</span>
-                <span className="wc-legend__pts">{tier.points}</span>
-              </li>
-            ))}
-          </ul>
-
-          <TallyList tally={current?.tally || []} total={currentTotal} absentIds={currentAbsentIds} />
+          <button
+            type="button"
+            className="wc-tally__toggle"
+            aria-expanded={tallyOpen}
+            aria-controls="wc-tally-panel"
+            onClick={() => setTallyOpen((open) => !open)}
+          >
+            <span className="wc-tally__label">
+              <span className="wc-tally__title">Running tally</span>
+              <span className="wc-tally__count">
+                {(current?.tally || []).length} {(current?.tally || []).length === 1 ? 'entrant' : 'entrants'}
+              </span>
+            </span>
+            <svg className={`wc-tally__chevron${tallyOpen ? ' is-open' : ''}`} viewBox="0 0 12 8" aria-hidden="true">
+              <path d="M1 1.5 L6 6.5 L11 1.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          </button>
+          <div id="wc-tally-panel" className={`wc-tally__panel${tallyOpen ? ' is-open' : ''}`}>
+            <div>
+              {data.updatedLabel && (
+                <p className="wc-updated">Updated {data.updatedLabel}.</p>
+              )}
+              <h3 className="wc-h3">Point values</h3>
+              <ul className="wc-legend">
+                {data.tiers.map((tier) => (
+                  <li className="wc-legend__item" key={tier.topic} title={tier.topic}>
+                    <span>{SHORT_TIER[tier.topic] || tier.topic}</span>
+                    <span className="wc-legend__pts">{tier.points}</span>
+                  </li>
+                ))}
+              </ul>
+              <TallyList tally={current?.tally || []} total={currentTotal} absentIds={currentAbsentIds} />
+            </div>
+          </div>
         </section>
 
         <section className="wc-block" id="history">
@@ -1164,6 +1174,78 @@ export default function WinsChallenge({ data }) {
           </ol>
         </section>
       </main>
+
+      {guestNotice && (
+        <div className="wc-notice" onClick={() => setGuestNotice(false)}>
+          <div
+            className="wc-notice__card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wc-guest-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="wc-notice__text" id="wc-guest-title">
+              Only admins can spin the wheel. The winner is drawn live at the end of the month.
+            </p>
+            <div className="wc-notice__actions">
+              <button type="button" className="btn-brand" onClick={() => setGuestNotice(false)}>OK</button>
+              <button
+                type="button"
+                className="wc-notice__link"
+                onClick={() => { setGuestNotice(false); setAdminError(''); setLoginOpen(true); }}
+              >
+                Admin sign in
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {loginOpen && (
+        <div className="wc-modal" onClick={() => !signingIn && setLoginOpen(false)}>
+          <form
+            className="wc-modal__card wc-login"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wc-login-title"
+            ref={loginRef}
+            tabIndex={-1}
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={signIn}
+          >
+            <p className="wc-eyebrow" id="wc-login-title">Admin</p>
+            <h2 className="wc-h2">Sign in</h2>
+            <label className="wc-select-label" htmlFor={`${selectId}-email`}>Email</label>
+            <input
+              id={`${selectId}-email`}
+              className="wc-field"
+              type="email"
+              name="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={loginEmail}
+              onChange={(event) => setLoginEmail(event.target.value)}
+              required
+            />
+            <label className="wc-select-label" htmlFor={`${selectId}-password`}>Password</label>
+            <input
+              id={`${selectId}-password`}
+              className="wc-field"
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              value={loginPassword}
+              onChange={(event) => setLoginPassword(event.target.value)}
+              required
+            />
+            {adminError && <p className="wc-save-error">{adminError}</p>}
+            <button className="btn-brand" type="submit" disabled={signingIn}>
+              {signingIn ? 'Signing in' : 'Sign in'}
+            </button>
+          </form>
+        </div>
+      )}
 
       {reveal && (
         <div className="wc-reveal" onClick={() => setReveal(null)}>
