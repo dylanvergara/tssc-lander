@@ -1313,16 +1313,15 @@ body:has(.tpt-page) > .formkit-form { margin: 0 auto !important; display: block 
 }
 .wc-hub {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  z-index: 3; width: min(68%, 280px); aspect-ratio: 447 / 260;
-  border-radius: 16px; pointer-events: none;
+  z-index: 3; width: 30%; height: 30%; aspect-ratio: 1;
+  border-radius: 50%; pointer-events: none; overflow: hidden;
   background: #0c141c;
-  border: 1px solid rgba(182,205,222,0.45);
-  box-shadow: 0 10px 28px rgba(0,0,0,0.5), 0 0 0 4px rgba(12,20,28,0.35);
+  border: 2px solid rgba(182,205,222,0.55);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.45);
   display: flex; align-items: center; justify-content: center;
-  padding: 7px 8px;
 }
 .wc-hub__frame {
-  position: relative; width: 100%; aspect-ratio: 447 / 260; overflow: hidden;
+  position: relative; width: 72%; aspect-ratio: 447 / 260; overflow: hidden;
 }
 .wc-hub__logo {
   position: absolute; width: 111.857%; height: auto; max-width: none;
