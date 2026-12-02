@@ -1660,6 +1660,15 @@ div.wc-hist__open:hover { border-color: var(--border-lt); }
   display: block; height: 24px; width: auto; margin: 0 auto 10px; border-radius: 4px;
 }
 .wc-modal__note { font-size: 13px; line-height: 1.6; color: rgba(255,255,255,0.48); margin: 14px 0 16px; }
+.wc-share {
+  display: block; margin: 0 auto 14px; padding: 0; border: none; background: none; cursor: pointer;
+  font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+  color: var(--blue);
+}
+.wc-share:hover { color: var(--blue-lt); }
+.wc-share:disabled { opacity: 0.55; cursor: default; }
+.wc-share:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.wc-reveal__card .wc-share { margin-top: 8px; }
 .wc-modal__note span { display: block; }
 .wc-modal__note span + span { margin-top: 4px; }
 .wc-modal__actions { display: flex; flex-direction: column; gap: 10px; }
