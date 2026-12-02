@@ -18,6 +18,20 @@ import {
 
 const ADMIN_STORAGE = 'tssc-wins-admin-key';
 
+const MONTH_NOTE = {
+  '2026-12': 'Set yourself apart in 2027 by using AI as a sales pro: call recording reviews, data interpretation, follow ups, and more.',
+};
+
+const TIER_NOTES = {
+  'Life Changer': 'A significant change in your life because of this community. A dream vacation, a new home, a new city, more time with your kids, a dream car, or a meaningful gift. Big milestones only.',
+  'Record Breaker': '6 pts for any personal or team record. Your biggest day, month, deal, hour, or year.',
+  'Offer Accepted': 'Congrats on the new offer. Share the details and game it for newer members.',
+  'Commission Earned': 'Share the commission, the deal size, and how long it took.',
+  'Community Assist': 'You helped another member achieve something wins-worthy.',
+  'Interview Win': 'Crushing interviews, landing one with a dream offer, or making it to second or third rounds.',
+  'Other': 'Any other win.',
+};
+
 const PRIZE_PHOTOS = {
   '2026-09': { src: '/images/wins-prizes/2026-09.webp', width: 680, height: 860, alt: 'Blue TSSC Ray-Ban Wayfarer sunglasses and case' },
   '2026-10': { src: '/images/wins-prizes/2026-10.webp', width: 730, height: 617, alt: '15.6 inch portable monitor extender' },
@@ -1135,6 +1149,20 @@ export default function WinsChallenge({ data }) {
           </section>
         )}
 
+        {current?.prize && (
+          <section className="wc-block wc-monthprize" id="prize">
+            <span className="wc-eyebrow">{current.label}</span>
+            <h2 className="wc-h2">This month&apos;s prize</h2>
+            <p className="wc-monthprize__name">{current.prize}</p>
+            {MONTH_NOTE[current.month] && (
+              <p className="wc-sub">{MONTH_NOTE[current.month]}</p>
+            )}
+            <h3 className="wc-h3">How to enter</h3>
+            <p className="wc-sub">Every win you post in the Wins Channel is an entry in the drawing at the end of the month.</p>
+            <p className="wc-sub">Landing interviews, getting hired, quitting your old job, commission milestones. Anything to do with remote sales and this community counts.</p>
+          </section>
+        )}
+
         <section className="wc-block" id="tally">
           <button
             type="button"
@@ -1164,6 +1192,17 @@ export default function WinsChallenge({ data }) {
                   <li className="wc-legend__item" key={tier.topic} title={`${tier.topic}, ${tier.points} points`}>
                     <span className="wc-legend__name">{tier.topic}</span>
                     <span className="wc-legend__pts">{tier.points}</span>
+                  </li>
+                ))}
+              </ul>
+              <ul className="wc-tiernotes">
+                {data.tiers.map((tier) => (
+                  <li key={tier.topic}>
+                    <div className="wc-tiernotes__top">
+                      <span className="wc-tiernotes__name">{tier.topic}</span>
+                      <span className="wc-tiernotes__pts">{tier.points} {tier.points === 1 ? 'pt' : 'pts'}</span>
+                    </div>
+                    {TIER_NOTES[tier.topic] && <p>{TIER_NOTES[tier.topic]}</p>}
                   </li>
                 ))}
               </ul>
