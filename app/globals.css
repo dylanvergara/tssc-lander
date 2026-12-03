@@ -1290,6 +1290,29 @@ body:has(.tpt-page) > .formkit-form { margin: 0 auto !important; display: block 
 .wc-hero { display: flex; flex-direction: column; gap: 32px; padding: 12px 0 8px; }
 .wc-hero__wheel { min-width: 0; }
 .wc-block { padding: 48px 0 8px; scroll-margin-top: 88px; }
+.wc-monthprize { padding-top: 28px; }
+.wc-monthprize__name {
+  font-family: var(--font-display); font-weight: 800;
+  font-size: clamp(22px, 5.4vw, 34px); letter-spacing: -0.03em; line-height: 1.15;
+  color: var(--white); margin: 0 0 12px; max-width: 18em;
+}
+.wc-tiernotes {
+  list-style: none; margin: 0 0 16px; padding: 0;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.wc-tiernotes li {
+  background: var(--card-dark); border: 1px solid var(--border-lt);
+  border-radius: var(--radius-sm); padding: 12px 14px;
+}
+.wc-tiernotes__top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.wc-tiernotes__name {
+  font-family: var(--font-display); font-weight: 800; font-size: 14px; color: var(--white);
+}
+.wc-tiernotes__pts {
+  font-family: var(--font-display); font-weight: 800; font-size: 13px; color: var(--blue);
+  white-space: nowrap;
+}
+.wc-tiernotes p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: rgba(255,255,255,0.62); }
 #wheel { scroll-margin-top: 88px; }
 
 .wc-select-label {
