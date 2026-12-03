@@ -15,6 +15,7 @@ import {
   pointWord,
   withRanks,
 } from '../lib/wins-format';
+import { saveShareImage } from '../lib/wins-share';
 
 const ADMIN_STORAGE = 'tssc-wins-admin-key';
 
@@ -115,6 +116,52 @@ const WHEEL_COLORS = [
   '#C8194A',
   '#AB43DB',
 ];
+
+function shareSlices(month) {
+  const tally = [...(month?.tally || [])]
+    .filter((member) => member.points > 0)
+    .sort((a, b) => b.points - a.points || String(a.name).localeCompare(String(b.name)));
+  const colors = new Map();
+  tally.forEach((member, index) => {
+    colors.set(member.memberId, WHEEL_COLORS[index] || WHEEL_COLORS[WHEEL_COLORS.length - 1]);
+  });
+  const members = [];
+  tally.forEach((member) => {
+    const points = Math.max(0, Math.round(Number(member.points) || 0));
+    for (let i = 0; i < points; i += 1) members.push(member);
+  });
+  return layoutEqualSlices(members).map((slice) => ({
+    start: slice.start,
+    end: slice.end,
+    color: colors.get(slice.member.memberId),
+  }));
+}
+
+function shareFilename(name, label) {
+  const slug = (value) => String(value || '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+  return `TSSC-Wins-${slug(name)}-${slug(label)}.png`;
+}
+
+function shareDetail(month, person, locked) {
+  const tally = month?.tally || [];
+  const member = tally.find((item) => item.name === person.name);
+  const totalPoints = tally.reduce((sum, item) => sum + (Number(item.points) || 0), 0);
+  return {
+    name: person.name,
+    avatarUrl: person.avatarUrl,
+    monthLabel: month?.label || '',
+    points: member?.points ?? person.points ?? 0,
+    total: totalPoints,
+    chips: (member?.breakdown || person.breakdown || []).map((item) => ({
+      topic: item.topic,
+      count: item.count,
+    })),
+    prize: month?.prize || '',
+    locked,
+    slices: shareSlices(month),
+    filename: shareFilename(person.name, month?.label),
+  };
+}
 
 function drawWheel(canvas, slices, colorById) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -498,6 +545,8 @@ export default function WinsChallenge({ data }) {
   const [loginPassword, setLoginPassword] = useState('');
   const [signingIn, setSigningIn] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [shareError, setShareError] = useState('');
   const [tallyOpen, setTallyOpen] = useState(false);
   const [guestNotice, setGuestNotice] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -736,6 +785,18 @@ export default function WinsChallenge({ data }) {
       spinBtnRef.current?.focus();
     };
   }, [winner]);
+
+  async function downloadShare(detail) {
+    if (sharing) return;
+    setSharing(true);
+    setShareError('');
+    try {
+      await saveShareImage(detail);
+    } catch {
+      setShareError('Could not save that image.');
+    }
+    setSharing(false);
+  }
 
   function openReveal(month) {
     if (!month?.winner) return;
@@ -1340,6 +1401,18 @@ export default function WinsChallenge({ data }) {
             <p className="wc-reveal__month">{reveal.label}</p>
             {reveal.prize && <p className="wc-reveal__prize">{reveal.prize}</p>}
             <PrizePhoto month={reveal.month} className="wc-reveal__photo" />
+            <button
+              type="button"
+              className="wc-share"
+              onClick={() => {
+                const month = months.find((item) => item.month === reveal.month);
+                if (month) downloadShare(shareDetail(month, reveal, true));
+              }}
+              disabled={sharing}
+            >
+              {sharing ? 'Preparing image' : 'Download share image'}
+            </button>
+            {shareError && <p className="wc-save-error">{shareError}</p>}
             <button type="button" className="btn-brand" onClick={() => setReveal(null)}>Close</button>
           </div>
         </div>
@@ -1446,6 +1519,15 @@ export default function WinsChallenge({ data }) {
               <span>Not present takes them off this drawing and spins again.</span>
               <span>Final winner locks the month.</span>
             </p>
+            <button
+              type="button"
+              className="wc-share"
+              onClick={() => selected && downloadShare(shareDetail(selected, winner, false))}
+              disabled={sharing}
+            >
+              {sharing ? 'Preparing image' : 'Download share image'}
+            </button>
+            {shareError && <p className="wc-save-error">{shareError}</p>}
             {saveError && <p className="wc-save-error">{saveError}</p>}
             <div className="wc-modal__actions">
               <button
