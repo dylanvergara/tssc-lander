@@ -4,8 +4,16 @@ import { siteData } from '../data/content.js';
 import { hiringJobs } from '../data/hiringJobs.js';
 import HiringChannel from './HiringChannel';
 import useEdgeHoverScroll from './useEdgeHoverScroll';
+import useInfiniteCarousel from './useInfiniteCarousel';
 import useYoutubeThumb from './useYoutubeThumb';
+import { shiftLoopKeys } from '../lib/infinite-scroll';
 import { FALLBACK_TENK_COUNT } from '../lib/playlist-stats';
+
+const LOOP_COPIES = [0, 1, 2];
+
+function playKey(copy, id) {
+  return `${copy}|${id}`;
+}
 
 function flattenInterviewVideos(data) {
   const carousels = data?.testimonialCarousels || siteData.testimonialCarousels || [];
@@ -26,21 +34,27 @@ const FAQS = [
   { q: 'How do I get started?',                             a: "Book a call on this page. Show up on time, from a quiet space, with good Wi-Fi and something to take notes with. If it's a fit, we'll discuss onboarding and next steps on the call." },
 ];
 
-function VideoCard({ vid }) {
-  const [playing, setPlaying] = useState(false);
+function VideoCard({ vid, copy, anchor, playing, onPlay }) {
   const thumb = useYoutubeThumb(vid.videoId);
+  const primary = copy === 1;
   return (
-    <div className="short-card">
+    <div
+      className="short-card"
+      data-loop-copy={copy}
+      data-loop-key={vid.id}
+      {...(anchor ? { 'data-loop-anchor': String(copy) } : {})}
+      aria-hidden={primary ? undefined : true}
+    >
       <div className="short-card__text">
         <p className="short-card__label">{vid.label}</p>
         <p className="short-card__sub">{vid.sub}</p>
       </div>
-      <div className="short-card__video" onClick={() => !playing && setPlaying(true)}>
+      <div className="short-card__video" onClick={() => !playing && onPlay(vid.id, copy)}>
         {playing ? (
-          <iframe src={`https://www.youtube.com/embed/${vid.videoId}?autoplay=1&rel=0&modestbranding=1`} allow="autoplay; fullscreen" allowFullScreen />
+          <iframe src={`https://www.youtube.com/embed/${vid.videoId}?autoplay=1&rel=0&modestbranding=1`} allow="autoplay; fullscreen" allowFullScreen title={vid.label} />
         ) : (
           <>
-            <img src={thumb} alt={vid.label} />
+            <img src={thumb} alt={vid.label} loading={primary ? undefined : 'lazy'} />
             <div className="short-card__play">
               <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
             </div>
@@ -69,7 +83,32 @@ export default function ShortMain({ data, tenkCount = FALLBACK_TENK_COUNT }) {
   const carouselWrapRef = useRef(null);
   const carouselTrackRef = useRef(null);
   const videos = flattenInterviewVideos(data);
+  const [playing, setPlaying] = useState(() => new Set());
+  const onShift = (copyShift, { transfer }) => {
+    setPlaying((prev) => {
+      if (prev.size === 0) return prev;
+      if (!transfer) return new Set();
+      const next = shiftLoopKeys(prev, copyShift);
+      if (next.size === prev.size && [...next].every((key) => prev.has(key))) return prev;
+      return next;
+    });
+  };
   useEdgeHoverScroll(carouselWrapRef, carouselTrackRef);
+  useInfiniteCarousel(carouselWrapRef, carouselTrackRef, {
+    enabled: videos.length > 0,
+    resetKey: videos.map((vid) => vid.id).join(','),
+    onShift,
+  });
+
+  const play = (id, copy) => {
+    setPlaying((prev) => {
+      const key = playKey(copy, id);
+      if (prev.has(key)) return prev;
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
+  };
 
   const [formOpen, setFormOpen] = useState(false);
 
@@ -109,9 +148,18 @@ export default function ShortMain({ data, tenkCount = FALLBACK_TENK_COUNT }) {
           <p className="short-main__sub">Swipe through full-length 1-1 interviews from members.</p>
         </div>
         <div className="short-carousel-outer" ref={carouselWrapRef}>
-          <div className="short-carousel-track" ref={carouselTrackRef}>
-            {videos.map(vid => <VideoCard key={vid.id} vid={vid} />)}
-            <div style={{ flexShrink: 0, width: '16px' }} />
+          <div className="loop-mask" aria-hidden="true" />
+          <div className="short-carousel-track" ref={carouselTrackRef} role="region" aria-label="Member interviews">
+            {LOOP_COPIES.map((copy) => videos.map((vid, index) => (
+              <VideoCard
+                key={`${copy}-${vid.id}`}
+                vid={vid}
+                copy={copy}
+                anchor={index === 0}
+                playing={playing.has(playKey(copy, vid.id))}
+                onPlay={play}
+              />
+            )))}
           </div>
         </div>
         <div className="short-swipe-hint">
