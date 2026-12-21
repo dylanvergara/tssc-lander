@@ -1,7 +1,7 @@
 import { grokConfigured, grokJson } from '../../../../lib/resume-builder/grok.js';
 import { json, limitRequest, readJson, requireConfigured, requireOrigin, requireSession } from '../../../../lib/resume-builder/http.js';
 import { INTERVIEW_SCHEMA, INTERVIEW_SYSTEM } from '../../../../lib/resume-builder/prompts.js';
-import { normalizeHistory, normalizeRole } from '../../../../lib/resume-builder/roles.js';
+import { needsDiscoveryInterview, normalizeHistory, normalizeRole } from '../../../../lib/resume-builder/roles.js';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -24,6 +24,7 @@ export async function POST(request) {
   const role = normalizeRole(parsed.body.role);
   if (!role) return json(400, { error: 'A valid role is required.' });
   const history = normalizeHistory(parsed.body.history);
+  const discovery = needsDiscoveryInterview(role);
 
   try {
     const result = await grokJson({
@@ -31,9 +32,14 @@ export async function POST(request) {
       user: JSON.stringify({
         role,
         history,
-        instruction: history.length
-          ? 'Continue the interview. Ask 2-3 new questions that fill remaining metric gaps.'
-          : 'Start the interview for this role. Ask 2-3 sharp questions.',
+        startedFromScratch: discovery,
+        instruction: discovery
+          ? history.length
+            ? 'This role was started from scratch or has no original bullets. Continue with fundamental discovery if core facts are still missing: day-to-day responsibilities, what they sold/built/managed, volume/activity, team size, quotas/KPIs/targets, measurable wins, time/money saved, customer/team impact. Ask 1-3 crisp questions. After those fundamentals are covered, fill remaining metric gaps. Do not invent numbers.'
+            : 'This role was started from scratch and has no existing resume bullets. Ask 1-3 fundamental discovery questions first: core day-to-day responsibilities, what they sold/built/managed, volume/activity, team size, quotas/KPIs/targets, measurable wins, time/money saved, and customer/team impact. Do not jump straight to ranking or quota decimals.'
+          : history.length
+            ? 'Continue the interview. Ask 2-3 new questions that fill remaining metric gaps.'
+            : 'Start the interview for this role. Ask 2-3 sharp questions.',
       }),
       schemaName: 'resume_interview',
       schema: INTERVIEW_SCHEMA,
