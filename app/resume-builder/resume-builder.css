@@ -1,0 +1,385 @@
+html:has(.rb),
+body:has(.rb) {
+  background: #080808;
+}
+body:has(.rb) {
+  padding-top: 0;
+}
+
+.rb {
+  min-height: 100vh;
+  background: #080808;
+  color: #f4f4f4;
+  font-family: var(--font-sans);
+}
+
+.rb-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 16px;
+  background: rgba(8, 8, 8, 0.94);
+  border-bottom: 1px solid rgba(182, 205, 222, 0.1);
+}
+
+.rb-nav__logo {
+  height: 34px;
+  width: auto;
+  border-radius: 6px;
+}
+
+.rb-nav__title {
+  margin: 0;
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.rb-nav__lock {
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.88);
+  background: transparent;
+  border: 1px solid rgba(182, 205, 222, 0.35);
+  border-radius: 100px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.rb-wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 20px 56px;
+}
+
+.rb-hero {
+  margin-bottom: 22px;
+}
+
+.rb-eyebrow {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #7fa8c0;
+  margin-bottom: 10px;
+}
+
+.rb-h1 {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 5vw, 38px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  margin: 0 0 10px;
+}
+
+.rb-lead {
+  max-width: 640px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 14px;
+  margin: 0;
+}
+
+.rb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr);
+  gap: 16px;
+}
+
+.rb-card {
+  background: #141414;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.rb-card h2,
+.rb-card h3 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+
+.rb-muted {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 13px;
+}
+
+.rb-error {
+  background: rgba(180, 50, 50, 0.16);
+  border: 1px solid rgba(220, 90, 90, 0.35);
+  color: #ffd4d4;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin: 0 0 14px;
+}
+
+.rb-ok {
+  color: #b7e0c2;
+  font-size: 13px;
+}
+
+.rb-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.rb-input,
+.rb-textarea,
+.rb-select {
+  width: 100%;
+  background: #0d0d0d;
+  color: #fff;
+  border: 1px solid rgba(182, 205, 222, 0.22);
+  border-radius: 10px;
+  padding: 11px 12px;
+  font: inherit;
+}
+
+.rb-textarea {
+  min-height: 180px;
+  resize: vertical;
+}
+
+.rb-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rb-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.rb-btn--brand {
+  background: linear-gradient(135deg, #b6cdde 0%, #5e9bbf 60%, #3a7fa8 100%);
+  color: #fff;
+}
+
+.rb-btn--ghost {
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(182, 205, 222, 0.28);
+}
+
+.rb-btn--small {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.rb-drop {
+  border: 1px dashed rgba(182, 205, 222, 0.35);
+  border-radius: 12px;
+  padding: 18px;
+  text-align: center;
+  background: rgba(182, 205, 222, 0.04);
+  margin: 12px 0;
+}
+
+.rb-drop.is-over {
+  border-color: #b6cdde;
+  background: rgba(182, 205, 222, 0.1);
+}
+
+.rb-role {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+  background: #101010;
+}
+
+.rb-role__top {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.rb-toggle {
+  display: inline-flex;
+  border: 1px solid rgba(182, 205, 222, 0.25);
+  border-radius: 100px;
+  overflow: hidden;
+}
+
+.rb-toggle button {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rb-toggle button.is-on {
+  background: #b6cdde;
+  color: #080808;
+}
+
+.rb-progress {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7fa8c0;
+  margin-bottom: 8px;
+}
+
+.rb-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.rb-bubble {
+  max-width: 92%;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rb-bubble--ai {
+  background: rgba(182, 205, 222, 0.1);
+  align-self: flex-start;
+}
+
+.rb-bubble--user {
+  background: #1d1d1d;
+  align-self: flex-end;
+}
+
+.rb-original {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 13px;
+}
+
+.rb-original li {
+  list-style: disc;
+  margin-bottom: 4px;
+}
+
+.rb-preview {
+  background: #fff;
+  color: #111;
+  width: min(100%, 8.5in);
+  padding: 0.35in 0.5in;
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.rb-preview__line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.2in;
+  width: 6.5in;
+  max-width: 100%;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 11pt;
+  line-height: 1.15;
+}
+
+.rb-preview__mark {
+  width: 0.3in;
+  flex: 0 0 0.3in;
+}
+
+.rb-preview__text {
+  width: 6in;
+  max-width: calc(100% - 0.5in);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.rb-bullet {
+  margin-bottom: 14px;
+}
+
+.rb-meter {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+
+.rb-badge {
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 100px;
+  padding: 3px 8px;
+}
+
+.rb-badge--fit {
+  background: #d9f2e1;
+  color: #146c2e;
+}
+
+.rb-badge--over {
+  background: #fde8c8;
+  color: #8a4b08;
+}
+
+.rb-summary-role {
+  margin-bottom: 16px;
+}
+
+.rb-summary-role h3 {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.rb-summary-role p {
+  font-family: "Times New Roman", Times, serif;
+  font-size: 13px;
+  margin: 0 0 4px;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.rb-gate {
+  max-width: 420px;
+  margin: 12vh auto 0;
+}
+
+@media (max-width: 900px) {
+  .rb-grid {
+    grid-template-columns: 1fr;
+  }
+  .rb-preview__line,
+  .rb-preview__text {
+    width: 100%;
+    white-space: normal;
+  }
+}

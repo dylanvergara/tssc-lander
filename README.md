@@ -48,6 +48,17 @@ The confirmation creative is `SROTD_CONFIRM_IMAGE` in `app/srotd/confirmation/pa
 
 The signup slot is `components/srotd/SrotdSignup.js`. It mounts Dylan's Beehiiv embed in place. The page does not call the Beehiiv API and does not need `BEEHIIV_API_KEY`.
 
+## Resume Bullet Rewriter
+
+`/resume-builder` is a password-gated tool for rewriting past work experience into four one-line Google Docs bullets per role. It is not linked from the public lander.
+
+Env vars for the Vercel project:
+
+- `RESUME_BUILDER_PASSWORD`: required. Unset means the page and `/api/resume-builder/*` fail closed.
+- `RESUME_BUILDER_SESSION_SECRET`: optional cookie signing secret. Falls back to `RESUME_BUILDER_PASSWORD`.
+- `XAI_API_KEY`: required for Grok parse, interview, generate, tighten, and regenerate.
+- `XAI_MODEL`: optional. Defaults to `grok-4.7`.
+
 ## Wins Challenge
 
 `/wins-challenge` reads tallies from `data/wins-challenge.json`. `GET /api/wins-challenge` returns that file, then fills a null `winner` when a drawing has been locked and adds a `drawing` object on every month. A tally bot can still replace the file in a pull request. Do not infer a winner from the leaderboard. If a month has no announcement and no locked drawing, `winner` stays `null`.
