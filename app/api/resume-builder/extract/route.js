@@ -45,6 +45,6 @@ export async function POST(request) {
     return json(200, extracted);
   } catch (error) {
     console.error('[resume-builder] extract failed', error);
-    return json(500, { error: 'Could not read that resume. Paste the text instead.' });
+    return json(500, { error: 'Could not read that file. Paste past work experience instead.' });
   }
 }

@@ -50,7 +50,7 @@ The signup slot is `components/srotd/SrotdSignup.js`. It mounts Dylan's Beehiiv 
 
 ## Resume Bullet Rewriter
 
-`/resume-builder` is a password-gated tool for rewriting past work experience into four one-line Google Docs bullets per role. It is not linked from the public lander.
+`/resume-builder` is a password-gated tool for rewriting Work Experience bullet points for past jobs into four one-line Google Docs bullets per role. It does not rewrite a full resume (no summary, header, education, or skills). It is not linked from the public lander.
 
 Env vars for the Vercel project:
 

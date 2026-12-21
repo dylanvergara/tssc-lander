@@ -24,7 +24,7 @@ export async function POST(request) {
   if (parsed.error) return parsed.error;
   const text = clip(parsed.body.text, RESUME_BUILDER_LIMITS.maxResumeChars);
   if (text.length < 40) {
-    return json(400, { error: 'Resume text is too short to find work experience.' });
+    return json(400, { error: 'That text is too short to find past work experience.' });
   }
 
   try {
@@ -41,7 +41,7 @@ export async function POST(request) {
       })),
     );
     if (!roles.length) {
-      return json(422, { error: 'No work experience roles were found. Add a job manually or paste a fuller resume.' });
+      return json(422, { error: 'No past jobs were found. Paste work experience, add a job, or start from scratch.' });
     }
     return json(200, { roles });
   } catch (error) {

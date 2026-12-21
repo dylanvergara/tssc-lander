@@ -1,8 +1,8 @@
 import './resume-builder.css';
 
 export const metadata = {
-  title: 'Resume Bullet Rewriter | The Serial Sales Community',
-  description: 'Rewrite past work experience bullets for a one-line Google Docs fit.',
+  title: 'Work Experience Bullet Rewriter | The Serial Sales Community',
+  description: 'Rewrite Work Experience bullet points for past jobs. Not a full resume rewrite.',
   robots: { index: false, follow: false },
 };
 
