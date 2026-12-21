@@ -431,6 +431,16 @@ body:has(.rb) {
   margin: 6px 0 12px;
 }
 
+.rb-context-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(182, 205, 222, 0.08);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .rb-voice {
   display: flex;
   flex-wrap: wrap;

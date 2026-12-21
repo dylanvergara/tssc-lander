@@ -295,25 +295,31 @@ export default function ResumeBuilderApp() {
       body: JSON.stringify({ role, history: nextHistory }),
     });
     setBusy('');
-    if (handleUnauthorized(status)) return;
+    if (handleUnauthorized(status)) return false;
     if (!ok) {
       setError(data.error || 'Could not start the interview.');
-      return;
+      return false;
     }
     const questions = (data.questions || []).map((item, index) => `${index + 1}. ${item}`).join('\n');
     const message = [data.message, questions].filter(Boolean).join('\n\n');
     setHistory([...nextHistory, { role: 'assistant', content: message }]);
     setReadyToGenerate(Boolean(data.readyToGenerate));
+    return true;
   }
 
   async function sendAnswer(event) {
     event.preventDefault();
     const answer = draftAnswer.trim();
     if (!answer || !currentRole) return;
+    const previousHistory = history;
     const nextHistory = [...history, { role: 'user', content: answer }];
     setHistory(nextHistory);
     setDraftAnswer('');
-    await askInterview(currentRole, nextHistory);
+    const ok = await askInterview(currentRole, nextHistory);
+    if (!ok) {
+      setHistory(previousHistory);
+      setDraftAnswer(answer);
+    }
   }
 
   async function verifyAndTighten(bullets) {
@@ -834,7 +840,11 @@ export default function ResumeBuilderApp() {
                       placeholder="Account Executive, High-Ticket Closer, Operations Manager"
                     />
                     <div style={{ height: 12 }} />
-                    {currentRole.context ? <p className="rb-muted">{currentRole.context}</p> : null}
+                    {currentRole.context ? (
+                      <p className="rb-context-note">
+                        <strong>Your notes:</strong> {currentRole.context}
+                      </p>
+                    ) : null}
                     {(currentRole.originalBullets || []).length ? (
                       <ul className="rb-original">
                         {(currentRole.originalBullets || []).map((bullet) => (
@@ -857,7 +867,12 @@ export default function ResumeBuilderApp() {
                         onChange={(event) => setDraftAnswer(event.target.value)}
                         placeholder="Answer with honest numbers or ranges. Do not guess fake precision."
                       />
-                      <VoiceMemoButton value={draftAnswer} onChange={setDraftAnswer} disabled={Boolean(busy)} />
+                      <VoiceMemoButton
+                        key={`chat-voice-${history.length}`}
+                        value={draftAnswer}
+                        onChange={setDraftAnswer}
+                        disabled={Boolean(busy)}
+                      />
                       <div className="rb-row" style={{ marginTop: 10 }}>
                         <button className="rb-btn rb-btn--brand" type="submit" disabled={Boolean(busy) || !draftAnswer.trim()}>
                           {busy === 'interview' ? 'Asking…' : 'Send answer'}
