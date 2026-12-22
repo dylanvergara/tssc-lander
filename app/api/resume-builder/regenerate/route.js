@@ -4,6 +4,7 @@ import { BULLET_SCHEMA, REGENERATE_SYSTEM } from '../../../../lib/resume-builder
 import { normalizeHistory, normalizeRole } from '../../../../lib/resume-builder/roles.js';
 import { clip } from '../../../../lib/resume-builder/http.js';
 import { RESUME_BUILDER_LIMITS } from '../../../../lib/resume-builder/limits.js';
+import { sanitizeBullet } from '../../../../lib/resume-builder/bullets.js';
 import { tightenBullets } from '../../../../lib/resume-builder/tighten.js';
 
 export const dynamic = 'force-dynamic';
@@ -27,7 +28,7 @@ export async function POST(request) {
   const role = normalizeRole(parsed.body.role);
   if (!role) return json(400, { error: 'A valid role is required.' });
   const history = normalizeHistory(parsed.body.history);
-  const current = clip(parsed.body.bullet, RESUME_BUILDER_LIMITS.maxBulletChars);
+  const current = sanitizeBullet(clip(parsed.body.bullet, RESUME_BUILDER_LIMITS.maxBulletChars * 4));
   const index = Number(parsed.body.index);
   if (!current) return json(400, { error: 'The current bullet is required.' });
 
