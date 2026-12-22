@@ -7,7 +7,12 @@ import {
   interviewTurnNeedsRetry,
   shouldCloseInterview,
 } from '../../../../lib/resume-builder/interview-flow.js';
-import { interviewMode, normalizeInterviewSlots } from '../../../../lib/resume-builder/interview-state.js';
+import {
+  discoveryHasSolidCoverage,
+  interviewMode,
+  isFillerCatchAllQuestion,
+  normalizeInterviewSlots,
+} from '../../../../lib/resume-builder/interview-state.js';
 import { INTERVIEW_SCHEMA, INTERVIEW_SYSTEM } from '../../../../lib/resume-builder/prompts.js';
 import { historyForRole, needsDiscoveryInterview, normalizeRole } from '../../../../lib/resume-builder/roles.js';
 
@@ -35,7 +40,7 @@ export async function POST(request) {
   const discovery = needsDiscoveryInterview(role);
   const slots = normalizeInterviewSlots(parsed.body.slots || parsed.body.role?.interviewSlots, role);
   const turnRules =
-    'Interview only this one role. Give this role the same thorough interview depth as a single-job session. Never shorten, rush, or wrap up early because other jobs may remain. Never reuse messages, answers, or turn counts from any other job. If the history is empty, start a brand new interview for this role. Each question must be its own item in questions, and each question must end with a question mark. Never number the questions. message is a short natural lead-in and must not repeat the questions. Never send a standalone statement with no question. Every turn must either ask at least 1 real question or set readyToGenerate true with an empty questions array and tell the user to press Generate 4 bullets below. If they do not know a valuable number, ask them to estimate. Never re-ask a question the user already answered. Return updated slots.';
+    'Interview only this one role. Give this role the same thorough interview depth as a single-job session. Never shorten, rush, or wrap up early because other jobs may remain. Never reuse messages, answers, or turn counts from any other job. If the history is empty, start a brand new interview for this role. Each question must be its own item in questions, and each question must end with a question mark. Never number the questions. message is a short natural lead-in and must not repeat the questions. Never send a standalone statement with no question. Every turn must either ask at least 1 real question or set readyToGenerate true with an empty questions array and tell the user to press Generate 4 bullets below. If they do not know a valuable number, ask them to estimate. Never re-ask a question the user already answered. Never repeat a question already asked in history. If the user says they have shared everything after at least 2 factual turns, set readyToGenerate true. Return updated slots.';
 
   if (shouldCloseInterview(history)) {
     const closed = closedInterviewTurn(history, slots);
@@ -82,7 +87,7 @@ export async function POST(request) {
         user: JSON.stringify({
           ...payload,
           slots: turn.slots,
-          instruction: `${payload.instruction} The previous draft had no usable question and was not ready to generate. Ask 1-3 concrete unanswered questions, or set readyToGenerate true only if all 4 slots have real substance.`,
+          instruction: `${payload.instruction} The previous draft had no usable question and was not ready to generate. Ask 1-3 concrete unanswered questions that were not already asked, or set readyToGenerate true if all 4 slots have real substance, 4 distinct discovery accomplishments have enough detail, or the user said they have nothing else to add. Never invent a filler catch-all question.`,
         }),
         schemaName: 'resume_interview',
         schema: INTERVIEW_SCHEMA,
@@ -92,12 +97,18 @@ export async function POST(request) {
       turn = finalizeInterviewTurn(result, history, { role, discovery, slots: turn.slots });
     }
     if (turn.needsRetry) {
-      turn = {
-        message: turn.message || 'I still need a few concrete facts for this role.',
-        questions: ['What else should we capture about the results that mattered most in this role?'],
-        readyToGenerate: false,
-        slots: turn.slots,
-      };
+      const solid = discoveryHasSolidCoverage(history, turn.slots) || shouldCloseInterview(history);
+      if (solid) {
+        turn = closedInterviewTurn(history, turn.slots);
+      } else {
+        const fallback = 'What measurable result from this role is still missing a number or comparison?';
+        turn = {
+          message: turn.message || 'I still need a few concrete facts for this role.',
+          questions: isFillerCatchAllQuestion(fallback) ? ['Which result from this role still needs a number?'] : [fallback],
+          readyToGenerate: false,
+          slots: turn.slots,
+        };
+      }
     }
     const telemetry = readGrokTelemetry(result) || {};
     logResumeBuilderEvent({
