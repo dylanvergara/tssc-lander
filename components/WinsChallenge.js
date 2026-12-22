@@ -1116,7 +1116,7 @@ export default function WinsChallenge({ data }) {
             </div>
 
             <p className="wc-wheel__meta">
-              {pool.length} {memberWord(pool.length)} · {slices.length} {slices.length === 1 ? 'slice' : 'slices'}
+              {pool.length} {memberWord(pool.length)} | {slices.length} {slices.length === 1 ? 'slice' : 'slices'}
             </p>
             <div className="wc-wheel__tools">
               <button

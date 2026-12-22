@@ -16,7 +16,7 @@ function CarouselCard({ vid }) {
         </div>
       </div>
 
-      {/* Middle: read more — only renders toggle if bio exists */}
+      {/* Middle: read more. Only renders the toggle if a bio exists. */}
       {vid.bio && (
         <div className="carousel-card__bio-section">
           <button
