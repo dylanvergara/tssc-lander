@@ -101,6 +101,8 @@ body:has(.rb) {
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 16px;
   padding: 20px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .rb-card h2,
@@ -259,15 +261,22 @@ body:has(.rb) {
   flex-direction: column;
   gap: 10px;
   margin: 12px 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .rb-bubble {
-  max-width: 92%;
+  max-width: min(92%, 100%);
+  min-width: 0;
+  box-sizing: border-box;
   border-radius: 12px;
   padding: 10px 12px;
   font-size: 13px;
   line-height: 1.5;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .rb-bubble__lead {
@@ -302,6 +311,11 @@ body:has(.rb) {
 .rb-bubble--user {
   background: #1d1d1d;
   align-self: flex-end;
+  margin-left: auto;
+}
+
+.rb-feedback {
+  margin: 18px 0 14px;
 }
 
 .rb-original {
