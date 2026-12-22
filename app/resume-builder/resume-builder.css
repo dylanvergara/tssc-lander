@@ -395,65 +395,44 @@ body:has(.rb) {
   margin-bottom: 4px;
 }
 
-.rb-preview {
+.rb-bullet-block {
   background: #fff;
   color: #111;
-  width: min(100%, 8.5in);
-  padding: 0.35in 0.5in;
-  border-radius: 4px;
+  width: 100%;
+  margin: 14px 0 12px;
+  padding: 16px 20px;
+  border-radius: 6px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  overflow-x: auto;
 }
 
-.rb-preview__line {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.2in;
-  width: 6.5in;
-  max-width: 100%;
+.rb-bullet-block ul {
+  margin: 0;
+  padding: 0 0 0 1.2em;
   font-family: "Times New Roman", Times, serif;
   font-size: 11pt;
-  line-height: 1.15;
+  line-height: 1.35;
 }
 
-.rb-preview__mark {
-  width: 0.3in;
-  flex: 0 0 0.3in;
-}
-
-.rb-preview__text {
-  width: 6in;
-  max-width: calc(100% - 0.5in);
+.rb-bullet-block li {
+  margin: 0 0 8px;
   white-space: nowrap;
-  overflow: hidden;
 }
 
-.rb-bullet {
-  margin-bottom: 14px;
+.rb-bullet-block li:last-child {
+  margin-bottom: 0;
 }
 
-.rb-meter {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-  margin: 8px 0;
+.rb-copy-row {
+  margin: 0 0 8px;
 }
 
-.rb-badge {
-  font-size: 11px;
-  font-weight: 700;
-  border-radius: 100px;
-  padding: 3px 8px;
+.rb-manual-edit {
+  margin: 8px 0 4px;
 }
 
-.rb-badge--fit {
-  background: #d9f2e1;
-  color: #146c2e;
-}
-
-.rb-badge--over {
-  background: #fde8c8;
-  color: #8a4b08;
+.rb-manual-edit .rb-label {
+  margin-bottom: 10px;
 }
 
 .rb-summary-role {
@@ -623,9 +602,7 @@ body:has(.rb) {
   .rb-grid {
     grid-template-columns: 1fr;
   }
-  .rb-preview__line,
-  .rb-preview__text {
-    width: 100%;
+  .rb-bullet-block li {
     white-space: normal;
   }
 }
