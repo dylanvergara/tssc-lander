@@ -314,6 +314,81 @@ body:has(.rb) {
   margin-left: auto;
 }
 
+.rb-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rb-thinking--banner {
+  display: flex;
+  width: fit-content;
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(182, 205, 222, 0.1);
+  border: 1px solid rgba(182, 205, 222, 0.22);
+}
+
+.rb-thinking--inline {
+  margin-left: 4px;
+}
+
+.rb-thinking--bubble {
+  display: inline-flex;
+  white-space: nowrap;
+}
+
+.rb-thinking__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rb-thinking__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #b6cdde;
+  animation: rb-thinking-bounce 1.05s ease-in-out infinite;
+}
+
+.rb-thinking__dot:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.rb-thinking__dot:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+.rb-generate-wait {
+  margin: 0 0 14px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(182, 205, 222, 0.08);
+  border: 1px solid rgba(182, 205, 222, 0.18);
+}
+
+.rb-generate-wait .rb-label {
+  margin-bottom: 8px;
+}
+
+@keyframes rb-thinking-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  40% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
 .rb-feedback {
   margin: 18px 0 14px;
 }
