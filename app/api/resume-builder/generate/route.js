@@ -1,9 +1,8 @@
-import { GROK_MAX_TOKENS, XAI_API_KEY_MISSING, grokConfigured, grokJson } from '../../../../lib/resume-builder/grok.js';
+import { XAI_API_KEY_MISSING, grokConfigured } from '../../../../lib/resume-builder/grok.js';
+import { produceFittedBullets } from '../../../../lib/resume-builder/generate.js';
 import { json, limitRequest, readJson, requireConfigured, requireOrigin, requireSession } from '../../../../lib/resume-builder/http.js';
-import { BULLETS_SCHEMA, GENERATE_SYSTEM, REVISE_SYSTEM } from '../../../../lib/resume-builder/prompts.js';
-import { buildRevisionUserPayload, readCurrentBullets, readRevisionFeedback } from '../../../../lib/resume-builder/revise.js';
+import { readCurrentBullets, readRevisionFeedback } from '../../../../lib/resume-builder/revise.js';
 import { normalizeHistory, normalizeRole } from '../../../../lib/resume-builder/roles.js';
-import { tightenFour } from '../../../../lib/resume-builder/tighten.js';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -38,22 +37,13 @@ export async function POST(request) {
 
   try {
     const bullets = revising ? readCurrentBullets(parsed.body.bullets) : [];
-    const result = await grokJson({
-      system: revising ? REVISE_SYSTEM : GENERATE_SYSTEM,
-      user: JSON.stringify(
-        revising
-          ? buildRevisionUserPayload({ role, history, bullets, feedback })
-          : {
-              role,
-              history,
-            },
-      ),
-      schemaName: 'resume_bullets',
-      schema: BULLETS_SCHEMA,
-      temperature: revising ? 0.2 : 0.3,
-      maxTokens: GROK_MAX_TOKENS.generate,
+    const tightened = await produceFittedBullets({
+      revising,
+      role,
+      history,
+      bullets,
+      feedback,
     });
-    const tightened = await tightenFour(result.bullets, { allowModel: false });
     return json(200, {
       bullets: tightened.map((item) => item.text),
       meta: tightened,

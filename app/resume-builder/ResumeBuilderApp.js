@@ -50,6 +50,39 @@ function copyText(value) {
   return navigator.clipboard.writeText(value);
 }
 
+function escapeHtml(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function bulletsPlain(bullets) {
+  return (bullets || []).map((bullet) => `• ${bullet}`).join('\n');
+}
+
+function bulletsHtml(bullets) {
+  return `<ul>${(bullets || []).map((bullet) => `<li>${escapeHtml(bullet)}</li>`).join('')}</ul>`;
+}
+
+async function copyRichText(plain, html) {
+  if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/plain': new Blob([plain], { type: 'text/plain' }),
+          'text/html': new Blob([html], { type: 'text/html' }),
+        }),
+      ]);
+      return;
+    } catch {
+      // Fall through to plain text when rich clipboard writes are blocked.
+    }
+  }
+  await copyText(plain);
+}
+
 function roleHeader(role) {
   const title = String(role.title || '').trim() || 'Role';
   const company = String(role.company || '').trim();
@@ -59,8 +92,11 @@ function roleHeader(role) {
 }
 
 function formatRoleCopy(role) {
-  const bullets = (role.rewrittenBullets || []).map((bullet) => `• ${bullet}`).join('\n');
-  return `${roleHeader(role)}\n${bullets}`;
+  return `${roleHeader(role)}\n${bulletsPlain(role.rewrittenBullets)}`;
+}
+
+function formatRoleHtml(role) {
+  return `<p>${escapeHtml(roleHeader(role))}</p>${bulletsHtml(role.rewrittenBullets)}`;
 }
 
 function roleProgressLabel(role, roleIndex, total) {
@@ -179,6 +215,7 @@ export default function ResumeBuilderApp() {
   const [draftAnswer, setDraftAnswer] = useState('');
   const [readyToGenerate, setReadyToGenerate] = useState(false);
   const [bulletFeedback, setBulletFeedback] = useState('');
+  const [editingBullets, setEditingBullets] = useState(false);
   const [completed, setCompleted] = useState([]);
   const [copied, setCopied] = useState('');
   const fileRef = useRef(null);
@@ -427,6 +464,7 @@ export default function ResumeBuilderApp() {
       list.map((role, index) => (index === roleIndex ? { ...role, rewrittenBullets: tightened } : role)),
     );
     setBulletFeedback('');
+    setEditingBullets(false);
     setStep('edit');
   }
 
@@ -463,47 +501,6 @@ export default function ResumeBuilderApp() {
     setBulletFeedback('');
   }
 
-  async function tightenOne(index) {
-    const bullets = currentRole?.rewrittenBullets || [];
-    setBusy(`tighten-${index}`);
-    const { ok, status, data } = await api('/api/resume-builder/tighten', {
-      method: 'POST',
-      body: JSON.stringify({ bullet: bullets[index] }),
-    });
-    setBusy('');
-    if (handleUnauthorized(status)) return;
-    if (!ok) {
-      setError(data.error || 'Could not tighten that bullet.');
-      return;
-    }
-    const next = [...bullets];
-    next[index] = data.bullets?.[0] || next[index];
-    updateRole(currentRole.id, { rewrittenBullets: next });
-  }
-
-  async function regenerateOne(index) {
-    const bullets = currentRole?.rewrittenBullets || [];
-    setBusy(`regen-${index}`);
-    const { ok, status, data } = await api('/api/resume-builder/regenerate', {
-      method: 'POST',
-      body: JSON.stringify({ role: currentRole, history, bullet: bullets[index], index }),
-    });
-    setBusy('');
-    if (handleUnauthorized(status)) return;
-    if (!ok) {
-      setError(data.error || 'Could not regenerate that bullet.');
-      return;
-    }
-    let nextBullet = data.bullet;
-    if (!clientFits(nextBullet)) {
-      const tightened = await verifyAndTighten([nextBullet]);
-      nextBullet = tightened[0] || nextBullet;
-    }
-    const next = [...bullets];
-    next[index] = nextBullet;
-    updateRole(currentRole.id, { rewrittenBullets: next });
-  }
-
   async function saveRoleAndContinue() {
     const finished = {
       ...currentRole,
@@ -521,15 +518,17 @@ export default function ResumeBuilderApp() {
     setReadyToGenerate(false);
     setDraftAnswer('');
     setBulletFeedback('');
+    setEditingBullets(false);
     setStep('interview');
     await askInterview(roles[nextIndex], []);
   }
 
-  async function markCopied(label, value) {
+  async function markCopied(label, value, html) {
     try {
-      await copyText(value);
+      if (html) await copyRichText(value, html);
+      else await copyText(value);
       setCopied(label);
-      setTimeout(() => setCopied(''), 1600);
+      setTimeout(() => setCopied(''), 2000);
     } catch {
       setError('Copy failed. Select the text and copy it manually.');
     }
@@ -1010,60 +1009,64 @@ export default function ResumeBuilderApp() {
                 {step === 'edit' && currentRole ? (
                   <div>
                     <p className="rb-progress">{roleProgressLabel(currentRole, roleIndex, roles.length)}</p>
-                    <h2>4. Edit Work Experience bullets for a 1-line Google Docs fit</h2>
+                    <h2>4. Copy your 1-line Work Experience bullets</h2>
+                    <p className="rb-muted">
+                      These 4 bullets are ready to paste under this job in Google Docs. Copy them in one click.
+                    </p>
                     {busy === 'revise' ? (
                       <div ref={thinkingRef} className="rb-generate-wait">
                         <ThinkingStatus />
                       </div>
                     ) : null}
-                    {(currentRole.rewrittenBullets || []).map((bullet, index) => {
-                      const width = measureClientWidth(bullet);
-                      const fits = clientFits(bullet);
-                      return (
-                        <div className="rb-bullet" key={`${currentRole.id}-${index}`}>
-                          <div className="rb-preview">
-                            <div className="rb-preview__line">
-                              <span className="rb-preview__mark">•</span>
-                              <span className="rb-preview__text">{bullet}</span>
-                            </div>
-                          </div>
-                          <div className="rb-meter">
-                            <span className={`rb-badge ${fits ? 'rb-badge--fit' : 'rb-badge--over'}`}>
-                              {fits ? 'Fits 1 line' : 'Over 1 line'}
-                            </span>
-                            <span className="rb-muted">
-                              {bullet.length} chars | {Math.round(width)}px / {WIDTH_LIMIT}px
-                            </span>
-                          </div>
-                          <textarea
-                            className="rb-textarea"
-                            style={{ minHeight: 64 }}
-                            value={bullet}
-                            onChange={(event) => {
-                              const next = [...currentRole.rewrittenBullets];
-                              next[index] = event.target.value.replace(/\u00B7/g, '|').replace(/[\u2014\u2013]/g, '-');
-                              updateRole(currentRole.id, { rewrittenBullets: next });
-                            }}
-                          />
-                          <div className="rb-row" style={{ marginTop: 8 }}>
-                            <button type="button" className="rb-btn rb-btn--ghost rb-btn--small" onClick={() => markCopied(`b-${index}`, bullet)}>
-                              Copy bullet
-                            </button>
-                            <button type="button" className="rb-btn rb-btn--ghost rb-btn--small" onClick={() => tightenOne(index)} disabled={Boolean(busy)}>
-                              {busy === `tighten-${index}` ? 'Tightening...' : 'Tighten'}
-                            </button>
-                            <button type="button" className="rb-btn rb-btn--ghost rb-btn--small" onClick={() => regenerateOne(index)} disabled={Boolean(busy)}>
-                              {busy === `regen-${index}` ? 'Regenerating...' : 'Regenerate'}
-                            </button>
-                            {busy === `tighten-${index}` || busy === `regen-${index}` ? (
-                              <div ref={thinkingRef}>
-                                <ThinkingStatus className="rb-thinking--inline" />
-                              </div>
-                            ) : null}
-                          </div>
-                        </div>
-                      );
-                    })}
+                    <div className="rb-bullet-block">
+                      <ul>
+                        {(currentRole.rewrittenBullets || []).map((bullet, index) => (
+                          <li key={`${currentRole.id}-${index}`}>{bullet}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="rb-row rb-copy-row">
+                      <button
+                        type="button"
+                        className="rb-btn rb-btn--brand"
+                        onClick={() =>
+                          markCopied(
+                            'four',
+                            bulletsPlain(currentRole.rewrittenBullets),
+                            bulletsHtml(currentRole.rewrittenBullets),
+                          )
+                        }
+                      >
+                        {copied === 'four' ? 'Copied!' : 'Copy all 4 bullets'}
+                      </button>
+                      <button
+                        type="button"
+                        className="rb-btn rb-btn--ghost"
+                        onClick={() => setEditingBullets((value) => !value)}
+                      >
+                        {editingBullets ? 'Hide manual edits' : 'Edit manually'}
+                      </button>
+                    </div>
+                    {editingBullets ? (
+                      <div className="rb-manual-edit">
+                        {(currentRole.rewrittenBullets || []).map((bullet, index) => (
+                          <label className="rb-label" key={`${currentRole.id}-edit-${index}`} htmlFor={`rb-bullet-edit-${index}`}>
+                            Bullet {index + 1}
+                            <textarea
+                              id={`rb-bullet-edit-${index}`}
+                              className="rb-textarea"
+                              style={{ minHeight: 64, marginTop: 6 }}
+                              value={bullet}
+                              onChange={(event) => {
+                                const next = [...currentRole.rewrittenBullets];
+                                next[index] = event.target.value.replace(/\u00B7/g, '|').replace(/[\u2014\u2013]/g, '-');
+                                updateRole(currentRole.id, { rewrittenBullets: next });
+                              }}
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    ) : null}
                     <form className="rb-feedback" onSubmit={submitBulletFeedback}>
                       <label className="rb-label" htmlFor="rb-bullet-feedback">
                         Feedback or clarification
@@ -1094,13 +1097,6 @@ export default function ResumeBuilderApp() {
                       </div>
                     </form>
                     <div className="rb-row">
-                      <button
-                        type="button"
-                        className="rb-btn rb-btn--ghost"
-                        onClick={() => markCopied('four', (currentRole.rewrittenBullets || []).map((item) => `• ${item}`).join('\n'))}
-                      >
-                        Copy 4 bullets
-                      </button>
                       <button type="button" className="rb-btn rb-btn--brand" onClick={saveRoleAndContinue} disabled={Boolean(busy)}>
                         {roleIndex + 1 >= roles.length ? 'Finish' : 'Save and next role'}
                       </button>
@@ -1113,10 +1109,20 @@ export default function ResumeBuilderApp() {
                     <h2>Rewritten Work Experience bullets are ready</h2>
                     <p className="rb-muted">Copy the bullets and paste them into Google Docs. No file export is needed.</p>
                     <div style={{ height: 12 }} />
-                    <button type="button" className="rb-btn rb-btn--brand" onClick={() => markCopied('all', allCopy)}>
-                      Copy all roles
+                    <button
+                      type="button"
+                      className="rb-btn rb-btn--brand"
+                      onClick={() =>
+                        markCopied(
+                          'all',
+                          allCopy,
+                          completed.map((role) => formatRoleHtml(role)).join(''),
+                        )
+                      }
+                    >
+                      {copied === 'all' ? 'Copied!' : 'Copy all roles'}
                     </button>
-                    {copied ? <p className="rb-ok">Copied.</p> : null}
+                    {copied ? <p className="rb-ok">Copied!</p> : null}
                   </div>
                 ) : null}
               </section>
@@ -1135,19 +1141,29 @@ export default function ResumeBuilderApp() {
                       <button
                         type="button"
                         className="rb-btn rb-btn--ghost rb-btn--small"
-                        onClick={() => markCopied(role.id, formatRoleCopy(role))}
+                        onClick={() => markCopied(role.id, formatRoleCopy(role), formatRoleHtml(role))}
                       >
-                        Copy 4 bullets
+                        {copied === role.id ? 'Copied!' : 'Copy 4 bullets'}
                       </button>
                     </div>
                   ))
                 )}
                 {completed.length ? (
-                  <button type="button" className="rb-btn rb-btn--brand" onClick={() => markCopied('all-side', allCopy)}>
-                    Copy all roles
+                  <button
+                    type="button"
+                    className="rb-btn rb-btn--brand"
+                    onClick={() =>
+                      markCopied(
+                        'all-side',
+                        allCopy,
+                        completed.map((role) => formatRoleHtml(role)).join(''),
+                      )
+                    }
+                  >
+                    {copied === 'all-side' ? 'Copied!' : 'Copy all roles'}
                   </button>
                 ) : null}
-                {copied ? <p className="rb-ok">Copied.</p> : null}
+                {copied ? <p className="rb-ok">Copied!</p> : null}
               </aside>
             </div>
           </>
