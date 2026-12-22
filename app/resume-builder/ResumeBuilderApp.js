@@ -150,7 +150,7 @@ function ThinkingDots() {
   );
 }
 
-function ThinkingStatus({ label = 'Thinking', className = '' }) {
+function ThinkingStatus({ label = 'Thinking...', className = '' }) {
   return (
     <div className={`rb-thinking ${className}`.trim()} role="status" aria-live="polite">
       <span>{label}</span>
@@ -159,10 +159,10 @@ function ThinkingStatus({ label = 'Thinking', className = '' }) {
   );
 }
 
-function ThinkingBubble({ bubbleRef }) {
+function ThinkingBubble({ bubbleRef, label = 'Thinking...' }) {
   return (
     <div ref={bubbleRef} className="rb-bubble rb-bubble--ai rb-thinking rb-thinking--bubble" role="status" aria-live="polite">
-      <span>Thinking</span>
+      <span>{label}</span>
       <ThinkingDots />
     </div>
   );
@@ -187,25 +187,65 @@ function combinedSpokenText(typed, interim) {
   return `${base} ${extra}`;
 }
 
-function ChatTurn({ turn }) {
+function chatTurnPlainText(turn) {
+  const questions = Array.isArray(turn?.questions)
+    ? turn.questions.map((item) => stripInterviewQuestionNumbering(item)).filter(Boolean)
+    : [];
+  if (turn?.role === 'assistant' && questions.length) {
+    return [turn.lead, ...questions].filter(Boolean).join('\n');
+  }
+  return String(turn?.content || '');
+}
+
+function ChatTurn({ turn, condensed, expanded, onToggle }) {
   const questions = Array.isArray(turn.questions)
     ? turn.questions.map((item) => stripInterviewQuestionNumbering(item)).filter(Boolean)
     : [];
-  if (turn.role === 'assistant' && questions.length) {
-    return (
+  const body =
+    turn.role === 'assistant' && questions.length ? (
       <div className="rb-bubble rb-bubble--ai">
         {turn.lead ? <p className="rb-bubble__lead">{turn.lead}</p> : null}
-        <ol className={turn.lead ? 'rb-questions' : 'rb-questions rb-questions--solo'}>
+        <ul className={turn.lead ? 'rb-questions' : 'rb-questions rb-questions--solo'}>
           {questions.map((question, index) => (
-            <li key={`${index}-${question}`}>
-              {index + 1}. {question}
-            </li>
+            <li key={`${index}-${question}`}>{question}</li>
           ))}
-        </ol>
+        </ul>
       </div>
+    ) : (
+      <div className={`rb-bubble rb-bubble--${turn.role === 'assistant' ? 'ai' : 'user'}`}>{turn.content}</div>
     );
-  }
-  return <div className={`rb-bubble rb-bubble--${turn.role === 'assistant' ? 'ai' : 'user'}`}>{turn.content}</div>;
+
+  if (!condensed) return body;
+  return (
+    <div className={`rb-turn${expanded ? ' is-expanded' : ' is-condensed'}`}>
+      {expanded ? body : <p className="rb-turn__preview">{chatTurnPlainText(turn)}</p>}
+      <button type="button" className="rb-turn__toggle" onClick={onToggle}>
+        {expanded ? 'Collapse' : 'Expand'}
+      </button>
+    </div>
+  );
+}
+
+function CopyDebugButton({ onCopy, copied }) {
+  return (
+    <button type="button" className="rb-debug" onClick={onCopy}>
+      {copied ? 'Copied debug log' : 'Copy debug log'}
+    </button>
+  );
+}
+
+function bulletFitLabel(text) {
+  const value = String(text || '').trim();
+  const width = Math.round(measureClientWidth(value));
+  const fits = clientFits(value);
+  const period = value.endsWith('.');
+  return {
+    width,
+    fits,
+    period,
+    fitText: fits ? 'Fits 1 line' : 'Over 1 line',
+    periodText: period ? 'Ends with a period' : 'Missing trailing period',
+  };
 }
 
 function RoleTypeToggle({ value, onChange }) {
@@ -250,6 +290,8 @@ export default function ResumeBuilderApp() {
   const [editingBullets, setEditingBullets] = useState(false);
   const [completed, setCompleted] = useState([]);
   const [copied, setCopied] = useState('');
+  const [interviewInterim, setInterviewInterim] = useState('');
+  const [expandedTurns, setExpandedTurns] = useState({});
   const fileRef = useRef(null);
   const thinkingRef = useRef(null);
 
@@ -424,6 +466,8 @@ export default function ResumeBuilderApp() {
     setError('');
     setEditingBullets(false);
     setCopied('');
+    setInterviewInterim('');
+    setExpandedTurns({});
   }
 
   async function startInterview() {
@@ -440,7 +484,12 @@ export default function ResumeBuilderApp() {
     setError('');
     const { ok, status, data } = await api('/api/resume-builder/interview', {
       method: 'POST',
-      body: JSON.stringify({ role, roleId: role?.id, history: scopedHistory }),
+      body: JSON.stringify({
+        role,
+        roleId: role?.id,
+        history: scopedHistory,
+        slots: role?.interviewSlots || [],
+      }),
     });
     setBusy('');
     if (handleUnauthorized(status)) return false;
@@ -452,13 +501,20 @@ export default function ResumeBuilderApp() {
       .map((item) => stripInterviewQuestionNumbering(item))
       .filter(Boolean);
     const lead = String(data.message || '').trim();
-    const content = [lead, questions.map((item, index) => `${index + 1}. ${item}`).join('\n')].filter(Boolean).join('\n\n');
+    const content = [lead, questions.join('\n')].filter(Boolean).join('\n\n');
     const updatedHistory = [...scopedHistory, { role: 'assistant', content, lead, questions, roleId: role.id }];
     setHistory(updatedHistory);
     setReadyToGenerate(Boolean(data.readyToGenerate));
     setRoles((list) =>
       list.map((item) =>
-        item.id === role.id ? { ...item, interviewHistory: updatedHistory, interviewReady: Boolean(data.readyToGenerate) } : item,
+        item.id === role.id
+          ? {
+              ...item,
+              interviewHistory: updatedHistory,
+              interviewReady: Boolean(data.readyToGenerate),
+              interviewSlots: Array.isArray(data.slots) ? data.slots : item.interviewSlots || [],
+            }
+          : item,
       ),
     );
     return true;
@@ -466,12 +522,14 @@ export default function ResumeBuilderApp() {
 
   async function sendAnswer(event) {
     event.preventDefault();
-    const answer = draftAnswer.trim();
+    const typed = String(document.getElementById('rb-interview-answer')?.value || draftAnswer || '');
+    const answer = combinedSpokenText(typed, interviewInterim);
     if (!answer || !currentRole) return;
     const previousHistory = historyForCurrentRole(history, currentRole.id);
     const nextHistory = [...previousHistory, { role: 'user', content: answer, roleId: currentRole.id }];
     setHistory(nextHistory);
     setDraftAnswer('');
+    setInterviewInterim('');
     const ok = await askInterview(currentRole, nextHistory);
     if (!ok) {
       setHistory(previousHistory);
@@ -479,23 +537,34 @@ export default function ResumeBuilderApp() {
     }
   }
 
-  async function verifyAndTighten(bullets) {
+  async function verifyAndTighten(bullets, role) {
     const measured = bullets.map((text) => ({ text, fits: clientFits(text) }));
-    if (measured.every((item) => item.fits)) return bullets;
+    if (measured.every((item) => item.fits)) return { bullets, overflow: false };
     const { ok, status, data } = await api('/api/resume-builder/tighten', {
       method: 'POST',
-      body: JSON.stringify({ bullets }),
+      body: JSON.stringify({
+        bullets,
+        role,
+        history: historyForCurrentRole(history, role?.id),
+        feedback: bulletFeedback,
+        feedbackHistory: role?.feedbackHistory || [],
+      }),
     });
-    if (handleUnauthorized(status)) return bullets;
-    if (!ok) return bullets;
-    return data.bullets || bullets;
+    if (handleUnauthorized(status)) return { bullets, overflow: true };
+    if (!ok) return { bullets, overflow: true, error: data.error || 'Could not tighten that bullet.' };
+    const next = data.bullets || bullets;
+    const overflow = Boolean(data.overflow) || next.some((text) => !clientFits(text));
+    return { bullets: next, overflow };
   }
 
   function backToInterview() {
     setError('');
     setEditingBullets(false);
     setHistory(historyForCurrentRole(currentRole?.interviewHistory || history, currentRole?.id));
-    setReadyToGenerate(Boolean(currentRole?.interviewReady) || readyToGenerate);
+    setReadyToGenerate(false);
+    setRoles((list) =>
+      list.map((role) => (role.id === currentRole?.id ? { ...role, interviewReady: false } : role)),
+    );
     setStep('interview');
   }
 
@@ -507,8 +576,7 @@ export default function ResumeBuilderApp() {
 
   async function generateBullets() {
     if (!currentRole) return;
-    const hasBullets = (currentRole.rewrittenBullets || []).length > 0;
-    if (!readyToGenerate && !hasBullets) return;
+    if (!readyToGenerate) return;
     setBusy('generate');
     setError('');
     const { ok, status, data } = await api('/api/resume-builder/generate', {
@@ -528,10 +596,16 @@ export default function ResumeBuilderApp() {
       setError(data.error || 'Could not generate bullets.');
       return;
     }
-    const tightened = bulletStrings(await verifyAndTighten(bulletStrings(data.bullets)));
+    const fitted = await verifyAndTighten(bulletStrings(data.bullets), currentRole);
+    const tightened = bulletStrings(fitted.bullets);
     setBusy('');
+    if (data.overflow || fitted.overflow) {
+      setError('One or more bullets are still over 555px. Edit them or try Generate again.');
+    }
     setRoles((list) =>
-      list.map((role, index) => (index === roleIndex ? { ...role, rewrittenBullets: tightened } : role)),
+      list.map((role, index) =>
+        index === roleIndex ? { ...role, rewrittenBullets: tightened, bulletMeta: data.meta || [] } : role,
+      ),
     );
     setBulletFeedback('');
     setFeedbackInterim('');
@@ -561,6 +635,7 @@ export default function ResumeBuilderApp() {
         history: historyForCurrentRole(history, currentRole.id),
         bullets: currentBullets,
         feedback,
+        feedbackHistory: currentRole.feedbackHistory || [],
       }),
     });
     if (handleUnauthorized(status)) {
@@ -579,10 +654,16 @@ export default function ResumeBuilderApp() {
       setError('The updated bullets did not come back. Try again.');
       return;
     }
-    const tightened = bulletStrings(await verifyAndTighten(revised));
+    const fitted = await verifyAndTighten(revised, currentRole);
+    const tightened = bulletStrings(fitted.bullets);
     if (tightened.length !== 4) {
       setBusy('');
       setError('Could not update the bullets.');
+      return;
+    }
+    if (data.overflow || fitted.overflow) {
+      setBusy('');
+      setError('One or more bullets are still over 555px. Edit them or send a shorter correction.');
       return;
     }
     const unchanged = tightened.every(
@@ -590,7 +671,16 @@ export default function ResumeBuilderApp() {
     );
     setBusy('');
     setRoles((list) =>
-      list.map((role, index) => (index === roleIndex ? { ...role, rewrittenBullets: tightened } : role)),
+      list.map((role, index) =>
+        index === roleIndex
+          ? {
+              ...role,
+              rewrittenBullets: tightened,
+              bulletMeta: data.meta || [],
+              feedbackHistory: [...(role.feedbackHistory || []), feedback],
+            }
+          : role,
+      ),
     );
     if (unchanged) {
       setError('The bullets did not change. Add a more specific correction and try again.');
@@ -599,6 +689,34 @@ export default function ResumeBuilderApp() {
     setBulletFeedback('');
     setFeedbackInterim('');
     setReviseNotice('Bullets updated');
+  }
+
+  function buildDebugLog() {
+    const role = currentRole || {};
+    const transcript = historyForCurrentRole(history, role.id).map((turn) => ({
+      role: turn.role,
+      content: chatTurnPlainText(turn),
+    }));
+    const bullets = bulletStrings(role.rewrittenBullets).map((text) => ({
+      text,
+      widthPx: Math.round(measureClientWidth(text) * 10) / 10,
+    }));
+    return JSON.stringify(
+      {
+        roleTitle: role.title || '',
+        mode: role.startedFromScratch || !(role.originalBullets || []).length ? 'scratch' : 'pasted',
+        originalBullets: role.originalBullets || [],
+        transcript,
+        generatedBullets: bullets,
+        feedbackTurns: role.feedbackHistory || [],
+      },
+      null,
+      2,
+    );
+  }
+
+  async function copyDebugLog() {
+    await markCopied('debug', buildDebugLog());
   }
 
   async function saveRoleAndContinue() {
@@ -651,7 +769,7 @@ export default function ResumeBuilderApp() {
 
   if (booting) {
     return (
-      <div className="rb">
+      <div className="rb rb-step-boot">
         <div className="rb-wrap">
           <p className="rb-muted">Checking access…</p>
         </div>
@@ -660,7 +778,7 @@ export default function ResumeBuilderApp() {
   }
 
   return (
-    <div className="rb">
+    <div className={`rb rb-step-${step}${busy ? ' is-busy' : ''}`}>
       <header className="rb-nav">
         <img src="/images/logo-white-bg.png" alt="The Serial Sales Community" className="rb-nav__logo" />
         <p className="rb-nav__title">Work Experience Bullet Rewriter</p>
@@ -719,20 +837,21 @@ export default function ResumeBuilderApp() {
 
         {configured && authed ? (
           <>
-            <div className="rb-hero">
-              <p className="rb-eyebrow">TSSC member tool</p>
-              <h1 className="rb-h1">Rewrite Work Experience bullets for past jobs.</h1>
-              <p className="rb-lead">
-                This tool rewrites the bullet points under each past job. It does not rewrite a summary, header,
-                education, or skills. Paste past work experience, upload a file, or start from scratch, then copy four
-                quantified bullets sized for Google Docs.
-              </p>
-            </div>
+            {step === 'input' || step === 'review' || step === 'done' ? (
+              <div className="rb-hero">
+                <p className="rb-eyebrow">TSSC member tool</p>
+                <h1 className="rb-h1">Rewrite Work Experience bullets for past jobs.</h1>
+                <p className="rb-lead">
+                  Work Experience bullets only. Paste, upload, or start from scratch, then copy four quantified bullets
+                  sized for Google Docs.
+                </p>
+              </div>
+            ) : null}
 
             {error ? <p className="rb-error">{error}</p> : null}
 
             <div className="rb-grid">
-              <section className="rb-card">
+              <section className="rb-card rb-card--main">
                 {step === 'input' ? (
                   <div>
                     <h2>1. Add past work experience</h2>
@@ -863,7 +982,7 @@ export default function ResumeBuilderApp() {
                         </p>
                         <div style={{ height: 12 }} />
                         {scratchRoles.map((role, index) => (
-                          <div className="rb-role" key={role.id}>
+                          <div className="rb-role rb-role--scratch" key={role.id}>
                             <div className="rb-role__top">
                               <p className="rb-label" style={{ margin: 0 }}>
                                 Role {index + 1}
@@ -878,7 +997,6 @@ export default function ResumeBuilderApp() {
                                 </button>
                               ) : null}
                             </div>
-                            <div style={{ height: 10 }} />
                             <label className="rb-label" htmlFor={`rb-scratch-title-${role.id}`}>
                               Job Position Title <span className="rb-required">required</span>
                             </label>
@@ -890,42 +1008,43 @@ export default function ResumeBuilderApp() {
                               placeholder="Account Executive, High-Ticket Closer, Operations Manager"
                               required
                             />
-                            <div style={{ height: 8 }} />
-                            <label className="rb-label" htmlFor={`rb-scratch-company-${role.id}`}>
-                              Company
-                            </label>
-                            <input
-                              id={`rb-scratch-company-${role.id}`}
-                              className="rb-input"
-                              value={role.company}
-                              onChange={(event) => updateScratchRole(role.id, { company: event.target.value })}
-                              placeholder="Optional"
-                            />
-                            <div style={{ height: 8 }} />
-                            <label className="rb-label" htmlFor={`rb-scratch-dates-${role.id}`}>
-                              Dates
-                            </label>
-                            <input
-                              id={`rb-scratch-dates-${role.id}`}
-                              className="rb-input"
-                              value={role.dates}
-                              onChange={(event) => updateScratchRole(role.id, { dates: event.target.value })}
-                              placeholder="Optional"
-                            />
-                            <div style={{ height: 8 }} />
+                            <div className="rb-scratch-grid">
+                              <div>
+                                <label className="rb-label" htmlFor={`rb-scratch-company-${role.id}`}>
+                                  Company
+                                </label>
+                                <input
+                                  id={`rb-scratch-company-${role.id}`}
+                                  className="rb-input"
+                                  value={role.company}
+                                  onChange={(event) => updateScratchRole(role.id, { company: event.target.value })}
+                                  placeholder="Optional"
+                                />
+                              </div>
+                              <div>
+                                <label className="rb-label" htmlFor={`rb-scratch-dates-${role.id}`}>
+                                  Dates
+                                </label>
+                                <input
+                                  id={`rb-scratch-dates-${role.id}`}
+                                  className="rb-input"
+                                  value={role.dates}
+                                  onChange={(event) => updateScratchRole(role.id, { dates: event.target.value })}
+                                  placeholder="Optional"
+                                />
+                              </div>
+                            </div>
                             <p className="rb-label">Role type</p>
                             <RoleTypeToggle
                               value={role.roleType}
                               onChange={(roleType) => updateScratchRole(role.id, { roleType })}
                             />
-                            <div style={{ height: 10 }} />
                             <label className="rb-label" htmlFor={`rb-scratch-context-${role.id}`}>
                               What did you do?
                             </label>
                             <textarea
                               id={`rb-scratch-context-${role.id}`}
                               className="rb-textarea"
-                              style={{ minHeight: 110 }}
                               value={role.context}
                               onChange={(event) => updateScratchRole(role.id, { context: event.target.value })}
                               placeholder="Optional brain dump. Type or use Voice memo. No existing bullets required."
@@ -1041,21 +1160,15 @@ export default function ResumeBuilderApp() {
                 ) : null}
 
                 {step === 'interview' && currentRole ? (
-                  <div>
-                    <p className="rb-progress">{roleProgressLabel(currentRole, roleIndex, roles.length)}</p>
+                  <div className="rb-interview">
+                    <div className="rb-interview__head">
+                      <p className="rb-progress">{roleProgressLabel(currentRole, roleIndex, roles.length)}</p>
+                      <CopyDebugButton onCopy={copyDebugLog} copied={copied === 'debug'} />
+                    </div>
                     <h2>3. Fill in the missing details</h2>
                     <p className="rb-muted">
                       This conversation is only about this job. Answer thoroughly. We will finish this job, including the
                       4 bullets and any revisions, before starting the next job.
-                    </p>
-                    <p className="rb-muted">
-                      {currentRole.startedFromScratch || !(currentRole.originalBullets || []).length
-                        ? 'This job started with little or no existing copy. Answer with honest details. Exact numbers are optional: an estimate or a range is totally fine.'
-                        : currentRole.roleType === 'sales'
-                          ? 'Sales roles: ranking, quota or KPI attainment, and results vs team or industry norms. Estimates and ranges are totally fine.'
-                          : currentRole.roleType === 'non-sales'
-                            ? 'Non-sales roles: unique value, team results, time or money saved, volume, and recognition. Estimates and ranges are totally fine.'
-                            : 'Share honest responsibilities, volume, and results. Estimates and ranges are totally fine.'}
                     </p>
                     <label className="rb-label" htmlFor="rb-interview-title">
                       Job Position Title
@@ -1067,35 +1180,41 @@ export default function ResumeBuilderApp() {
                       onChange={(event) => updateRole(currentRole.id, { title: event.target.value })}
                       placeholder="Account Executive, High-Ticket Closer, Operations Manager"
                     />
-                    <div style={{ height: 12 }} />
-                    {currentRole.context ? (
-                      <p className="rb-context-note">
-                        <strong>Your notes:</strong> {currentRole.context}
-                      </p>
-                    ) : null}
                     {(currentRole.originalBullets || []).length ? (
                       <ul className="rb-original">
-                        {(currentRole.originalBullets || []).map((bullet) => (
-                          <li key={bullet}>{bullet}</li>
+                        {(currentRole.originalBullets || []).map((bullet, index) => (
+                          <li key={`${currentRole.id}-orig-${index}`}>{bullet}</li>
                         ))}
                       </ul>
                     ) : null}
                     <div className="rb-chat">
-                      {history.map((turn, index) => (
-                        <ChatTurn key={`${turn.role}-${index}`} turn={turn} />
-                      ))}
-                      {busy === 'interview' ? <ThinkingBubble bubbleRef={thinkingRef} /> : null}
+                      {history.map((turn, index) => {
+                        const exchanges = Math.ceil(history.length / 2);
+                        const condensed = exchanges > 2 && index < history.length - 2;
+                        return (
+                          <ChatTurn
+                            key={`${turn.role}-${index}`}
+                            turn={turn}
+                            condensed={condensed}
+                            expanded={Boolean(expandedTurns[index])}
+                            onToggle={() =>
+                              setExpandedTurns((current) => ({ ...current, [index]: !current[index] }))
+                            }
+                          />
+                        );
+                      })}
+                      {busy === 'interview' ? <ThinkingBubble bubbleRef={thinkingRef} label="Thinking..." /> : null}
                     </div>
                     {busy === 'generate' ? (
                       <div ref={thinkingRef} className="rb-generate-wait">
-                        <p className="rb-label">Writing your Work Experience bullets</p>
-                        <ThinkingStatus />
+                        <p className="rb-label">Writing your 4 bullets...</p>
+                        <ThinkingStatus label="Writing your 4 bullets..." />
                       </div>
                     ) : null}
-                    <form onSubmit={sendAnswer}>
+                    <form className="rb-interview__composer" onSubmit={sendAnswer}>
                       <textarea
+                        id="rb-interview-answer"
                         className="rb-textarea"
-                        style={{ minHeight: 90 }}
                         value={draftAnswer}
                         onChange={(event) => setDraftAnswer(event.target.value)}
                         placeholder="Answer with honest numbers, estimates, or ranges."
@@ -1104,15 +1223,20 @@ export default function ResumeBuilderApp() {
                         key={`chat-voice-${history.length}`}
                         value={draftAnswer}
                         onChange={setDraftAnswer}
+                        onInterimChange={setInterviewInterim}
                         disabled={Boolean(busy)}
                       />
                       <div className="rb-row" style={{ marginTop: 10 }}>
-                        <button className="rb-btn rb-btn--brand" type="submit" disabled={Boolean(busy) || !draftAnswer.trim()}>
-                          {busy === 'interview' ? 'Asking...' : 'Send answer'}
+                        <button
+                          className="rb-btn rb-btn--brand"
+                          type="submit"
+                          disabled={Boolean(busy) || !combinedSpokenText(draftAnswer, interviewInterim)}
+                        >
+                          {busy === 'interview' ? 'Thinking...' : 'Send answer'}
                         </button>
-                        {readyToGenerate || (currentRole.rewrittenBullets || []).length ? (
+                        {readyToGenerate ? (
                           <button className="rb-btn rb-btn--ghost" type="button" onClick={() => generateBullets()} disabled={Boolean(busy)}>
-                            {busy === 'generate' ? 'Writing...' : 'Generate 4 bullets'}
+                            {busy === 'generate' ? 'Writing your 4 bullets...' : 'Generate 4 bullets'}
                           </button>
                         ) : null}
                         {(currentRole.rewrittenBullets || []).length ? (
@@ -1120,15 +1244,21 @@ export default function ResumeBuilderApp() {
                             Back to bullets
                           </button>
                         ) : null}
-                        {busy === 'generate' ? <ThinkingStatus className="rb-thinking--inline" /> : null}
+                        {busy === 'interview' ? <ThinkingStatus className="rb-thinking--inline" label="Thinking..." /> : null}
+                        {busy === 'generate' ? (
+                          <ThinkingStatus className="rb-thinking--inline" label="Writing your 4 bullets..." />
+                        ) : null}
                       </div>
                     </form>
                   </div>
                 ) : null}
 
                 {step === 'edit' && currentRole ? (
-                  <div>
-                    <p className="rb-progress">{roleProgressLabel(currentRole, roleIndex, roles.length)}</p>
+                  <div className="rb-review">
+                    <div className="rb-interview__head">
+                      <p className="rb-progress">{roleProgressLabel(currentRole, roleIndex, roles.length)}</p>
+                      <CopyDebugButton onCopy={copyDebugLog} copied={copied === 'debug'} />
+                    </div>
                     <h2>4. Copy your 1-line Work Experience bullets</h2>
                     <p className="rb-muted">
                       These 4 bullets are ready to paste under this job in Google Docs. Copy them in one click. Review and
@@ -1137,7 +1267,7 @@ export default function ResumeBuilderApp() {
                     </p>
                     {busy === 'revise' ? (
                       <div ref={thinkingRef} className="rb-generate-wait">
-                        <ThinkingStatus />
+                        <ThinkingStatus label="Updating bullets..." />
                       </div>
                     ) : null}
                     <div className="rb-bullet-block">
@@ -1179,22 +1309,28 @@ export default function ResumeBuilderApp() {
                     </div>
                     {editingBullets ? (
                       <div className="rb-manual-edit">
-                        {(currentRole.rewrittenBullets || []).map((bullet, index) => (
-                          <label className="rb-label" key={`${currentRole.id}-edit-${index}`} htmlFor={`rb-bullet-edit-${index}`}>
-                            Bullet {index + 1}
-                            <textarea
-                              id={`rb-bullet-edit-${index}`}
-                              className="rb-textarea"
-                              style={{ minHeight: 64, marginTop: 6 }}
-                              value={bullet}
-                              onChange={(event) => {
-                                const next = [...currentRole.rewrittenBullets];
-                                next[index] = event.target.value.replace(/\u00B7/g, '|').replace(/[\u2014\u2013]/g, '-');
-                                updateRole(currentRole.id, { rewrittenBullets: next });
-                              }}
-                            />
-                          </label>
-                        ))}
+                        {(currentRole.rewrittenBullets || []).map((bullet, index) => {
+                          const fit = bulletFitLabel(bullet);
+                          return (
+                            <label className="rb-label" key={`${currentRole.id}-edit-${index}`} htmlFor={`rb-bullet-edit-${index}`}>
+                              Bullet {index + 1}
+                              <textarea
+                                id={`rb-bullet-edit-${index}`}
+                                className="rb-textarea"
+                                style={{ minHeight: 64, marginTop: 6 }}
+                                value={bullet}
+                                onChange={(event) => {
+                                  const next = [...currentRole.rewrittenBullets];
+                                  next[index] = event.target.value.replace(/\u00B7/g, '|').replace(/[\u2014\u2013]/g, '-');
+                                  updateRole(currentRole.id, { rewrittenBullets: next });
+                                }}
+                              />
+                              <span className={`rb-fit ${fit.fits ? 'is-fit' : 'is-over'}`}>
+                                {fit.fitText} ({fit.width}px) | {fit.periodText}
+                              </span>
+                            </label>
+                          );
+                        })}
                       </div>
                     ) : null}
                     <form className="rb-feedback" onSubmit={submitBulletFeedback}>
@@ -1227,9 +1363,11 @@ export default function ResumeBuilderApp() {
                           type="submit"
                           disabled={Boolean(busy) || !combinedSpokenText(bulletFeedback, feedbackInterim)}
                         >
-                          {busy === 'revise' ? 'Updating...' : 'Update bullets'}
+                          {busy === 'revise' ? 'Updating bullets...' : 'Update bullets'}
                         </button>
-                        {busy === 'revise' ? <ThinkingStatus className="rb-thinking--inline" /> : null}
+                        {busy === 'revise' ? (
+                          <ThinkingStatus className="rb-thinking--inline" label="Updating bullets..." />
+                        ) : null}
                       </div>
                     </form>
                     <div className="rb-row">
@@ -1263,7 +1401,7 @@ export default function ResumeBuilderApp() {
                 ) : null}
               </section>
 
-              <aside className="rb-card">
+              <aside className="rb-card rb-card--side">
                 <h2>Rewritten Work Experience</h2>
                 {completed.length === 0 ? (
                   <p className="rb-muted">Finished jobs will land here with their 4 Work Experience bullets.</p>
@@ -1271,8 +1409,8 @@ export default function ResumeBuilderApp() {
                   completed.map((role) => (
                     <div className="rb-summary-role" key={role.id}>
                       <h3>{roleHeader(role)}</h3>
-                      {(role.rewrittenBullets || []).map((bullet) => (
-                        <p key={bullet}>• {bullet}</p>
+                      {(role.rewrittenBullets || []).map((bullet, index) => (
+                        <p key={`${role.id}-sum-${index}`}>• {bullet}</p>
                       ))}
                       <button
                         type="button"

@@ -56,8 +56,8 @@ Env vars for the Vercel project:
 
 - `RESUME_BUILDER_PASSWORD`: required. Unset means the page and `/api/resume-builder/*` fail closed.
 - `RESUME_BUILDER_SESSION_SECRET`: optional cookie signing secret. Falls back to `RESUME_BUILDER_PASSWORD`.
-- `XAI_API_KEY`: required for Grok parse, interview, generate, tighten, and regenerate. `xAPI_TSSC_Resume_Builder` is used when `XAI_API_KEY` is unset.
-- `XAI_MODEL`: optional. Defaults to `grok-4.3` with reasoning effort `none`, a fast non-thinking pass. `grok-4.7` reasons by default and can time out bullet generation. Retired slugs such as `grok-4-fast-non-reasoning` still resolve, and xAI serves them as this same fast setting. If xAI returns a capacity, rate-limit, overload, or truncated JSON error, the helper retries across `grok-4.3`, `grok-4-1-fast-non-reasoning`, `grok-4-fast-non-reasoning`, and `grok-3-fast`, skipping any slug that 404s. If every attempt is still busy, the tool shows `Our writing assistant is temporarily busy. Please try again in a moment.`
+- `XAI_API_KEY`: required for Grok parse, interview, generate, and tighten. `xAPI_TSSC_Resume_Builder` is used when `XAI_API_KEY` is unset.
+- `XAI_MODEL`: optional. Defaults to `grok-4.3` with reasoning effort `low`, so interview and bullet writing can reason about units, Big 3 context, and the 555px line budget. If xAI returns a capacity, rate-limit, overload, or truncated JSON error, the helper retries across `grok-4.3`, `grok-4-1-fast-reasoning`, and `grok-4-1-fast-non-reasoning`, skipping any slug that 404s. If every attempt is still busy, the tool shows `Our writing assistant is temporarily busy. Please try again in a moment.`
 
 ## Wins Challenge
 
