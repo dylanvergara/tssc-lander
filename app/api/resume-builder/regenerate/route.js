@@ -1,7 +1,7 @@
 import { GROK_MAX_TOKENS, XAI_API_KEY_MISSING, grokConfigured, grokJson } from '../../../../lib/resume-builder/grok.js';
 import { json, limitRequest, readJson, requireConfigured, requireOrigin, requireSession } from '../../../../lib/resume-builder/http.js';
 import { BULLET_SCHEMA, REGENERATE_SYSTEM } from '../../../../lib/resume-builder/prompts.js';
-import { normalizeHistory, normalizeRole } from '../../../../lib/resume-builder/roles.js';
+import { historyForRole, normalizeRole } from '../../../../lib/resume-builder/roles.js';
 import { clip } from '../../../../lib/resume-builder/http.js';
 import { RESUME_BUILDER_LIMITS } from '../../../../lib/resume-builder/limits.js';
 import { sanitizeBullet } from '../../../../lib/resume-builder/bullets.js';
@@ -27,7 +27,7 @@ export async function POST(request) {
   if (parsed.error) return parsed.error;
   const role = normalizeRole(parsed.body.role);
   if (!role) return json(400, { error: 'A valid role is required.' });
-  const history = normalizeHistory(parsed.body.history);
+  const history = historyForRole(parsed.body.history, role.id);
   const current = sanitizeBullet(clip(parsed.body.bullet, RESUME_BUILDER_LIMITS.maxBulletChars * 4));
   const index = Number(parsed.body.index);
   if (!current) return json(400, { error: 'The current bullet is required.' });
