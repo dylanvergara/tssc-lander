@@ -1,4 +1,5 @@
 import { XAI_API_KEY_MISSING, grokConfigured } from '../../../../lib/resume-builder/grok.js';
+import { ensureFittedPeriod } from '../../../../lib/resume-builder/fit.js';
 import { produceFittedBullets } from '../../../../lib/resume-builder/generate.js';
 import { json, limitRequest, readJson, requireConfigured, requireOrigin, requireSession } from '../../../../lib/resume-builder/http.js';
 import { readCurrentBullets, readRevisionFeedback } from '../../../../lib/resume-builder/revise.js';
@@ -44,9 +45,13 @@ export async function POST(request) {
       bullets,
       feedback,
     });
+    const bulletsWithPeriods = tightened.map((item) => ({
+      ...item,
+      text: ensureFittedPeriod(item.text),
+    }));
     return json(200, {
-      bullets: tightened.map((item) => item.text),
-      meta: tightened,
+      bullets: bulletsWithPeriods.map((item) => item.text),
+      meta: bulletsWithPeriods,
     });
   } catch (error) {
     console.error('[resume-builder] generate failed', error);
