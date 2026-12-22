@@ -1,4 +1,4 @@
-import { grokConfigured, grokJson } from '../../../../lib/resume-builder/grok.js';
+import { XAI_API_KEY_MISSING, grokConfigured, grokJson } from '../../../../lib/resume-builder/grok.js';
 import { clip, json, limitRequest, readJson, requireConfigured, requireOrigin, requireSession } from '../../../../lib/resume-builder/http.js';
 import { RESUME_BUILDER_LIMITS } from '../../../../lib/resume-builder/limits.js';
 import { PARSE_SCHEMA, PARSE_SYSTEM } from '../../../../lib/resume-builder/prompts.js';
@@ -17,7 +17,7 @@ export async function POST(request) {
   const limited = limitRequest(request, auth.session, 'ai');
   if (limited) return limited;
   if (!grokConfigured()) {
-    return json(503, { error: 'XAI_API_KEY is not set on the server.' });
+    return json(503, { error: XAI_API_KEY_MISSING });
   }
 
   const parsed = await readJson(request);
