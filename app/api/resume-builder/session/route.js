@@ -3,6 +3,7 @@ import { json } from '../../../../lib/resume-builder/http.js';
 import { grokConfigured } from '../../../../lib/resume-builder/grok.js';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export async function GET(request) {
   const config = authConfigured();

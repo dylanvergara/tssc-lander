@@ -1,4 +1,4 @@
-import { XAI_API_KEY_MISSING, grokConfigured, grokJson } from '../../../../lib/resume-builder/grok.js';
+import { GROK_MAX_TOKENS, XAI_API_KEY_MISSING, grokConfigured, grokJson } from '../../../../lib/resume-builder/grok.js';
 import { clip, json, limitRequest, readJson, requireConfigured, requireOrigin, requireSession } from '../../../../lib/resume-builder/http.js';
 import { RESUME_BUILDER_LIMITS } from '../../../../lib/resume-builder/limits.js';
 import { buildParseUserMessage, resolveParsedRoles } from '../../../../lib/resume-builder/parse-experience.js';
@@ -34,6 +34,7 @@ export async function POST(request) {
       user: buildParseUserMessage(text, titleHint),
       schemaName: 'resume_roles',
       schema: PARSE_SCHEMA,
+      maxTokens: GROK_MAX_TOKENS.parse,
     });
     const roles = resolveParsedRoles({
       grokRoles: result.roles,
