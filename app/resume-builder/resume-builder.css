@@ -318,9 +318,9 @@ body:has(.rb) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 13px;
-  font-weight: 700;
+  color: #d7ebf6;
+  font-size: 14px;
+  font-weight: 800;
 }
 
 .rb-thinking--inline {
@@ -330,6 +330,7 @@ body:has(.rb) {
 .rb-thinking--bubble {
   display: inline-flex;
   white-space: nowrap;
+  border: 1px solid rgba(182, 205, 222, 0.35);
 }
 
 .rb-thinking__dots {
@@ -339,8 +340,8 @@ body:has(.rb) {
 }
 
 .rb-thinking__dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #b6cdde;
   animation: rb-thinking-bounce 1.05s ease-in-out infinite;
@@ -358,12 +359,17 @@ body:has(.rb) {
   margin: 0 0 14px;
   padding: 12px;
   border-radius: 12px;
-  background: rgba(182, 205, 222, 0.08);
-  border: 1px solid rgba(182, 205, 222, 0.18);
+  background: rgba(182, 205, 222, 0.14);
+  border: 1px solid rgba(182, 205, 222, 0.35);
 }
 
 .rb-generate-wait .rb-label {
   margin-bottom: 8px;
+}
+
+.rb.is-busy .rb-btn--brand:disabled,
+.rb.is-busy .rb-btn--ghost:disabled {
+  opacity: 0.8;
 }
 
 @keyframes rb-thinking-bounce {
@@ -384,7 +390,7 @@ body:has(.rb) {
 }
 
 .rb-original {
-  margin: 0 0 12px;
+  margin: 8px 0 12px;
   padding-left: 18px;
   color: rgba(255, 255, 255, 0.7);
   font-size: 13px;
@@ -433,6 +439,21 @@ body:has(.rb) {
 
 .rb-manual-edit .rb-label {
   margin-bottom: 10px;
+}
+
+.rb-fit {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rb-fit.is-fit {
+  color: #b7e0c2;
+}
+
+.rb-fit.is-over {
+  color: #ffd4d4;
 }
 
 .rb-summary-role {
@@ -586,6 +607,65 @@ body:has(.rb) {
   font-weight: 700;
 }
 
+.rb-scratch-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.rb-debug {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.rb-debug:hover {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.rb-interview__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rb-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rb-turn.is-condensed .rb-turn__preview {
+  margin: 0;
+  max-width: min(92%, 100%);
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rb-turn__toggle {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  color: rgba(182, 205, 222, 0.8);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
 @keyframes rb-pulse {
   0% {
     box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.7);
@@ -598,11 +678,154 @@ body:has(.rb) {
   }
 }
 
+@media (min-width: 768px) {
+  html:has(.rb),
+  body:has(.rb) {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .rb {
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rb-nav {
+    position: relative;
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 8px 16px;
+  }
+
+  .rb-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 16px 12px;
+  }
+
+  .rb-hero {
+    margin-bottom: 8px;
+    flex: 0 0 auto;
+  }
+
+  .rb-h1 {
+    font-size: 22px;
+    margin-bottom: 4px;
+  }
+
+  .rb-lead {
+    font-size: 12px;
+  }
+
+  .rb-step-input .rb-hero,
+  .rb-step-review .rb-hero {
+    margin-bottom: 8px;
+  }
+
+  .rb-grid {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .rb-card {
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+  }
+
+  .rb-card--main,
+  .rb-card--side {
+    overflow: auto;
+  }
+
+  .rb-step-interview .rb-card--main,
+  .rb-step-edit .rb-card--main {
+    overflow: hidden;
+  }
+
+  .rb-interview,
+  .rb-review {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .rb-interview .rb-chat {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .rb-interview__composer .rb-textarea,
+  .rb-review .rb-textarea {
+    min-height: 72px;
+    resize: none;
+  }
+
+  .rb-gate {
+    margin: 8vh auto 0;
+  }
+
+  .rb-step-input .rb-textarea {
+    min-height: 72px;
+  }
+
+  .rb-step-input .rb-card--main,
+  .rb-step-review .rb-card--main {
+    overflow: auto;
+  }
+
+  .rb-scratch-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 8px 0;
+  }
+
+  .rb-role--scratch {
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+
+  .rb-role--scratch .rb-label {
+    margin: 6px 0 4px;
+  }
+
+  .rb-role--scratch .rb-textarea {
+    min-height: 56px;
+  }
+
+  .rb-input,
+  .rb-textarea {
+    padding: 8px 10px;
+  }
+}
+
 @media (max-width: 900px) {
   .rb-grid {
     grid-template-columns: 1fr;
   }
   .rb-bullet-block li {
     white-space: normal;
+  }
+}
+
+@media (max-width: 767px) {
+  .rb {
+    min-height: 100dvh;
+    overflow: auto;
+  }
+
+  .rb-wrap {
+    padding: 16px 14px 32px;
   }
 }

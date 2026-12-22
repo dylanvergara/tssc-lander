@@ -1,9 +1,11 @@
-import { XAI_API_KEY_MISSING, grokConfigured } from '../../../../lib/resume-builder/grok.js';
+import { XAI_API_KEY_MISSING, grokConfigured, logResumeBuilderEvent } from '../../../../lib/resume-builder/grok.js';
 import { ensureFittedPeriod } from '../../../../lib/resume-builder/fit.js';
 import { produceFittedBullets } from '../../../../lib/resume-builder/generate.js';
 import { json, limitRequest, readJson, requireConfigured, requireOrigin, requireSession } from '../../../../lib/resume-builder/http.js';
-import { readCurrentBullets, readRevisionFeedback } from '../../../../lib/resume-builder/revise.js';
-import { normalizeHistory, normalizeRole } from '../../../../lib/resume-builder/roles.js';
+import { interviewMode } from '../../../../lib/resume-builder/interview-state.js';
+import { measureBulletWidthPx } from '../../../../lib/resume-builder/measure.js';
+import { readCurrentBullets, readFeedbackHistory, readRevisionFeedback } from '../../../../lib/resume-builder/revise.js';
+import { historyForRole, needsDiscoveryInterview, normalizeRole } from '../../../../lib/resume-builder/roles.js';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -25,9 +27,11 @@ export async function POST(request) {
   if (parsed.error) return parsed.error;
   const role = normalizeRole(parsed.body.role);
   if (!role) return json(400, { error: 'A valid role is required.' });
-  const history = normalizeHistory(parsed.body.history);
+  const history = historyForRole(parsed.body.history, role.id);
   const feedback = readRevisionFeedback(parsed.body.feedback);
+  const feedbackHistory = readFeedbackHistory(parsed.body.feedbackHistory || parsed.body.role?.feedbackHistory);
   const revising = Boolean(feedback);
+  const discovery = needsDiscoveryInterview(role);
 
   if (revising) {
     const bullets = readCurrentBullets(parsed.body.bullets);
@@ -36,22 +40,46 @@ export async function POST(request) {
     }
   }
 
+  const startedAt = Date.now();
   try {
     const bullets = revising ? readCurrentBullets(parsed.body.bullets) : [];
-    const tightened = await produceFittedBullets({
+    const produced = await produceFittedBullets({
       revising,
       role,
       history,
       bullets,
       feedback,
+      feedbackHistory,
     });
-    const bulletsWithPeriods = tightened.map((item) => ({
-      ...item,
-      text: ensureFittedPeriod(item.text),
-    }));
+    const bulletsWithPeriods = produced.bullets.map((item) => {
+      const text = ensureFittedPeriod(item.text);
+      const widthPx = Math.round(measureBulletWidthPx(text) * 10) / 10;
+      const overflow = widthPx > 555;
+      return {
+        ...item,
+        text,
+        widthPx,
+        fits: !overflow && widthPx <= 555,
+        overflow,
+      };
+    });
+    const overflow = produced.overflow || bulletsWithPeriods.some((item) => item.overflow);
+    const telemetry = produced.telemetry || {};
+    logResumeBuilderEvent({
+      route: '/generate',
+      roleTitle: role.title,
+      mode: interviewMode(discovery),
+      model: telemetry.model || null,
+      reasoningEffort: telemetry.reasoningEffort || null,
+      latencyMs: telemetry.latencyMs || Date.now() - startedAt,
+      readyToGenerate: true,
+      bulletWidthsPx: bulletsWithPeriods.map((item) => item.widthPx),
+      overflow,
+    });
     return json(200, {
       bullets: bulletsWithPeriods.map((item) => item.text),
       meta: bulletsWithPeriods,
+      overflow,
     });
   } catch (error) {
     console.error('[resume-builder] generate failed', error);
