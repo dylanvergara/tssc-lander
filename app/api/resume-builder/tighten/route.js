@@ -1,6 +1,7 @@
 import { json, limitRequest, readJson, requireConfigured, requireOrigin, requireSession } from '../../../../lib/resume-builder/http.js';
 import { RESUME_BUILDER_LIMITS } from '../../../../lib/resume-builder/limits.js';
 import { clip } from '../../../../lib/resume-builder/http.js';
+import { sanitizeBullet } from '../../../../lib/resume-builder/bullets.js';
 import { tightenBullets } from '../../../../lib/resume-builder/tighten.js';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,9 @@ export async function POST(request) {
     : typeof parsed.body.bullet === 'string'
       ? [parsed.body.bullet]
       : [];
-  const bullets = incoming.map((item) => clip(String(item || ''), RESUME_BUILDER_LIMITS.maxBulletChars)).filter(Boolean);
+  const bullets = incoming
+    .map((item) => sanitizeBullet(clip(String(item || ''), RESUME_BUILDER_LIMITS.maxBulletChars * 4)))
+    .filter(Boolean);
   if (!bullets.length) return json(400, { error: 'Provide a bullet or bullets to tighten.' });
   if (bullets.length > 4) return json(400, { error: 'Tighten at most 4 bullets at a time.' });
 

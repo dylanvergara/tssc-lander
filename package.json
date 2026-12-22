@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test --test-concurrency=1 lib/wins-admin.test.mjs lib/infinite-scroll.test.mjs lib/testimonial-cards.test.mjs lib/resume-builder/parse-experience.test.mjs lib/resume-builder/punctuation.test.mjs lib/resume-builder/interview-turn.test.mjs lib/resume-builder/grok-model.test.mjs"
+    "test": "node --test --test-concurrency=1 lib/wins-admin.test.mjs lib/infinite-scroll.test.mjs lib/testimonial-cards.test.mjs lib/resume-builder/parse-experience.test.mjs lib/resume-builder/punctuation.test.mjs lib/resume-builder/interview-turn.test.mjs lib/resume-builder/grok-model.test.mjs lib/resume-builder/bullets.test.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^1.3.0",
