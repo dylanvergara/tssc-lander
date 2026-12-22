@@ -150,6 +150,7 @@ export default function ResumeBuilderApp() {
   const [history, setHistory] = useState([]);
   const [draftAnswer, setDraftAnswer] = useState('');
   const [readyToGenerate, setReadyToGenerate] = useState(false);
+  const [bulletFeedback, setBulletFeedback] = useState('');
   const [completed, setCompleted] = useState([]);
   const [copied, setCopied] = useState('');
   const fileRef = useRef(null);
@@ -308,6 +309,7 @@ export default function ResumeBuilderApp() {
     setHistory([]);
     setReadyToGenerate(false);
     setDraftAnswer('');
+    setBulletFeedback('');
     setStep('interview');
     await askInterview(cleaned[0], []);
   }
@@ -390,7 +392,41 @@ export default function ResumeBuilderApp() {
     setRoles((list) =>
       list.map((role, index) => (index === roleIndex ? { ...role, rewrittenBullets: tightened } : role)),
     );
+    setBulletFeedback('');
     setStep('edit');
+  }
+
+  async function submitBulletFeedback(event) {
+    event.preventDefault();
+    const feedback = bulletFeedback.trim();
+    if (!feedback || !currentRole) return;
+    const currentBullets = currentRole.rewrittenBullets || [];
+    setBusy('revise');
+    setError('');
+    const { ok, status, data } = await api('/api/resume-builder/generate', {
+      method: 'POST',
+      body: JSON.stringify({
+        role: currentRole,
+        history,
+        bullets: currentBullets,
+        feedback,
+      }),
+    });
+    if (handleUnauthorized(status)) {
+      setBusy('');
+      return;
+    }
+    if (!ok) {
+      setBusy('');
+      setError(data.error || 'Could not update the bullets.');
+      return;
+    }
+    const tightened = await verifyAndTighten(data.bullets || currentBullets);
+    setBusy('');
+    setRoles((list) =>
+      list.map((role, index) => (index === roleIndex ? { ...role, rewrittenBullets: tightened } : role)),
+    );
+    setBulletFeedback('');
   }
 
   async function tightenOne(index) {
@@ -450,6 +486,7 @@ export default function ResumeBuilderApp() {
     setHistory([]);
     setReadyToGenerate(false);
     setDraftAnswer('');
+    setBulletFeedback('');
     setStep('interview');
     await askInterview(roles[nextIndex], []);
   }
@@ -966,6 +1003,34 @@ export default function ResumeBuilderApp() {
                         </div>
                       );
                     })}
+                    <form className="rb-feedback" onSubmit={submitBulletFeedback}>
+                      <label className="rb-label" htmlFor="rb-bullet-feedback">
+                        Feedback or clarification
+                      </label>
+                      <textarea
+                        id="rb-bullet-feedback"
+                        className="rb-textarea"
+                        style={{ minHeight: 90 }}
+                        value={bulletFeedback}
+                        onChange={(event) => setBulletFeedback(event.target.value)}
+                        placeholder="Spot something inaccurate or want a tweak? Tell us what to change..."
+                      />
+                      <VoiceMemoButton
+                        key={`bullet-feedback-${roleIndex}`}
+                        value={bulletFeedback}
+                        onChange={setBulletFeedback}
+                        disabled={Boolean(busy)}
+                      />
+                      <div className="rb-row" style={{ marginTop: 10 }}>
+                        <button
+                          className="rb-btn rb-btn--brand"
+                          type="submit"
+                          disabled={Boolean(busy) || !bulletFeedback.trim()}
+                        >
+                          {busy === 'revise' ? 'Updating...' : 'Update bullets'}
+                        </button>
+                      </div>
+                    </form>
                     <div className="rb-row">
                       <button
                         type="button"
