@@ -13,6 +13,8 @@ import {
   interviewMode,
   isFillerCatchAllQuestion,
   normalizeInterviewSlots,
+  peerStandingQuestions,
+  remainingEstimateGaps,
 } from '../../../../lib/resume-builder/interview-state.js';
 import { INTERVIEW_SCHEMA, INTERVIEW_SYSTEM } from '../../../../lib/resume-builder/prompts.js';
 import { historyForRole, needsDiscoveryInterview, normalizeRole } from '../../../../lib/resume-builder/roles.js';
@@ -41,7 +43,7 @@ export async function POST(request) {
   const discovery = needsDiscoveryInterview(role);
   const slots = normalizeInterviewSlots(parsed.body.slots || parsed.body.role?.interviewSlots, role);
   const turnRules =
-    'Interview only this one role. Give this role the same thorough interview depth as a single-job session. Never shorten, rush, or wrap up early because other jobs may remain. Never reuse messages, answers, or turn counts from any other job. If the history is empty, start a brand new interview for this role. Each question must be its own item in questions, and each question must end with a question mark. Never number the questions. message is a short natural lead-in and must not repeat the questions. Never send a standalone statement with no question. Every turn must either ask at least 1 real question or set readyToGenerate true with an empty questions array and tell the user to press Generate 4 bullets below. If they do not know a valuable number, ask them to estimate. Never re-ask a question the user already answered. Never repeat a question already asked in history. If the user says they have shared everything after at least 2 factual turns, set readyToGenerate true. Return updated slots.';
+    'Interview only this one role. Give this role the same thorough interview depth as a single-job session. Never shorten, rush, or wrap up early because other jobs may remain. Never reuse messages, answers, or turn counts from any other job. If the history is empty, start a brand new interview for this role. Each question must be its own item in questions, and each question must end with a question mark. Never number the questions. message is a short natural lead-in and must not repeat the questions. Never send a standalone statement with no question. Every turn must either ask at least 1 real question or set readyToGenerate true with an empty questions array and tell the user to press Generate 4 bullets below. If they do not know a valuable number, ask them to estimate. Almost always ask roughly how many other people held the same position and how the user performed or ranked amongst them, unless they already stated both, said it was a solo role, said they cannot estimate it, or that question was already asked. Never re-ask a question the user already answered. Never repeat a question already asked in history. If the user says they have shared everything after at least 2 factual turns, set readyToGenerate true. Return updated slots.';
 
   if (shouldCloseInterview(history)) {
     const closed = closedInterviewTurn(history, slots);
@@ -73,7 +75,7 @@ export async function POST(request) {
         system: INTERVIEW_SYSTEM,
         user: JSON.stringify({
           ...payload,
-          instruction: `${payload.instruction} The previous draft was invalid. Ask 1-3 concrete unanswered questions ending with a question mark, including one estimate pushback for any vague ranking, unbenchmarked volume or revenue, or newly revealed achievement that still lacks scope. Set readyToGenerate true only with an empty questions array and tell the user to press Generate 4 bullets below, and only if the material is benchmarked or the user said they have no further estimates. On a pasted-bullets first turn, never ask generic day-to-day responsibilities. Read originalBullets and ask what mattered most plus targeted questions about weak bullets.`,
+          instruction: `${payload.instruction} The previous draft was invalid. Ask 1-3 concrete unanswered questions ending with a question mark, including one estimate pushback for any vague ranking, unbenchmarked volume or revenue, or newly revealed achievement that still lacks scope. If peer count and standing amongst peers are still missing, ask roughly how many other people held the same position and how the user performed or ranked amongst them. Set readyToGenerate true only with an empty questions array and tell the user to press Generate 4 bullets below, and only if the material is benchmarked or the user said they have no further estimates. On a pasted-bullets first turn, never ask generic day-to-day responsibilities. Read originalBullets and ask what mattered most plus targeted questions about weak bullets.`,
         }),
         schemaName: 'resume_interview',
         schema: INTERVIEW_SCHEMA,
@@ -88,7 +90,7 @@ export async function POST(request) {
         user: JSON.stringify({
           ...payload,
           slots: turn.slots,
-          instruction: `${payload.instruction} The previous draft had no usable question and was not ready to generate. Ask 1-3 concrete unanswered questions that were not already asked, including one estimate pushback for any vague ranking, unbenchmarked volume or revenue, or newly revealed achievement that still lacks scope. Set readyToGenerate true only if all 4 slots have real benchmarked substance, 4 distinct discovery accomplishments have enough detail, the user said they have nothing else to add, or the user said they have no further estimates. Never invent a filler catch-all question. Never re-ask something the user already said they cannot measure.`,
+          instruction: `${payload.instruction} The previous draft had no usable question and was not ready to generate. Ask 1-3 concrete unanswered questions that were not already asked, including one estimate pushback for any vague ranking, unbenchmarked volume or revenue, or newly revealed achievement that still lacks scope. If peer count and standing amongst peers are still missing, ask roughly how many other people held the same position and how the user performed or ranked amongst them. Set readyToGenerate true only if all 4 slots have real benchmarked substance, 4 distinct discovery accomplishments have enough detail, the user said they have nothing else to add, or the user said they have no further estimates. Never invent a filler catch-all question. Never re-ask something the user already said they cannot measure.`,
         }),
         schemaName: 'resume_interview',
         schema: INTERVIEW_SCHEMA,
@@ -99,10 +101,17 @@ export async function POST(request) {
     }
     if (turn.needsRetry) {
       const solid =
-        (discoveryHasSolidCoverage(history, turn.slots) && !interviewHasEstimateGaps(history)) ||
+        (discoveryHasSolidCoverage(history, turn.slots) && !interviewHasEstimateGaps(history, role)) ||
         shouldCloseInterview(history);
       if (solid) {
         turn = closedInterviewTurn(history, turn.slots);
+      } else if (remainingEstimateGaps(history, role).includes('peers')) {
+        turn = {
+          message: turn.message || 'One comparison will show how you stood amongst others in the same role.',
+          questions: peerStandingQuestions(),
+          readyToGenerate: false,
+          slots: turn.slots,
+        };
       } else {
         const fallback = 'What measurable result from this role is still missing a number or comparison?';
         turn = {
