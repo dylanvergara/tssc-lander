@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { stripInterviewQuestionNumbering } from '../../lib/resume-builder/interview-turn.js';
 import VoiceMemoButton from './VoiceMemo';
 
 const WIDTH_LIMIT = 555;
@@ -159,8 +160,29 @@ function ThinkingBubble({ bubbleRef }) {
   );
 }
 
+function bulletStrings(list) {
+  return (Array.isArray(list) ? list : [])
+    .map((item) => {
+      if (typeof item === 'string') return item.trim();
+      if (item && typeof item === 'object') return String(item.text || item.bullet || '').trim();
+      return String(item || '').trim();
+    })
+    .filter(Boolean);
+}
+
+function combinedSpokenText(typed, interim) {
+  const base = String(typed || '').trim();
+  const extra = String(interim || '').trim();
+  if (!extra) return base;
+  if (!base) return extra;
+  if (base.endsWith(extra)) return base;
+  return `${base} ${extra}`;
+}
+
 function ChatTurn({ turn }) {
-  const questions = Array.isArray(turn.questions) ? turn.questions.filter(Boolean) : [];
+  const questions = Array.isArray(turn.questions)
+    ? turn.questions.map((item) => stripInterviewQuestionNumbering(item)).filter(Boolean)
+    : [];
   if (turn.role === 'assistant' && questions.length) {
     return (
       <div className="rb-bubble rb-bubble--ai">
@@ -215,6 +237,8 @@ export default function ResumeBuilderApp() {
   const [draftAnswer, setDraftAnswer] = useState('');
   const [readyToGenerate, setReadyToGenerate] = useState(false);
   const [bulletFeedback, setBulletFeedback] = useState('');
+  const [feedbackInterim, setFeedbackInterim] = useState('');
+  const [reviseNotice, setReviseNotice] = useState('');
   const [editingBullets, setEditingBullets] = useState(false);
   const [completed, setCompleted] = useState([]);
   const [copied, setCopied] = useState('');
@@ -406,7 +430,9 @@ export default function ResumeBuilderApp() {
       setError(data.error || 'Could not start the interview.');
       return false;
     }
-    const questions = (Array.isArray(data.questions) ? data.questions : []).map((item) => String(item || '').trim()).filter(Boolean);
+    const questions = (Array.isArray(data.questions) ? data.questions : [])
+      .map((item) => stripInterviewQuestionNumbering(item))
+      .filter(Boolean);
     const lead = String(data.message || '').trim();
     const content = [lead, questions.map((item, index) => `${index + 1}. ${item}`).join('\n')].filter(Boolean).join('\n\n');
     setHistory([...nextHistory, { role: 'assistant', content, lead, questions }]);
@@ -472,23 +498,31 @@ export default function ResumeBuilderApp() {
       setError(data.error || 'Could not generate bullets.');
       return;
     }
-    const tightened = await verifyAndTighten(data.bullets || []);
+    const tightened = bulletStrings(await verifyAndTighten(bulletStrings(data.bullets)));
     setBusy('');
     setRoles((list) =>
       list.map((role, index) => (index === roleIndex ? { ...role, rewrittenBullets: tightened } : role)),
     );
     setBulletFeedback('');
+    setFeedbackInterim('');
+    setReviseNotice('');
     setEditingBullets(false);
     setStep('edit');
   }
 
   async function submitBulletFeedback(event) {
     event.preventDefault();
-    const feedback = bulletFeedback.trim();
+    const typed = String(document.getElementById('rb-bullet-feedback')?.value || bulletFeedback || '');
+    const feedback = combinedSpokenText(typed, feedbackInterim);
     if (!feedback || !currentRole) return;
-    const currentBullets = currentRole.rewrittenBullets || [];
+    const currentBullets = bulletStrings(currentRole.rewrittenBullets);
+    if (currentBullets.length !== 4) {
+      setError('The current 4 bullets are required to apply feedback.');
+      return;
+    }
     setBusy('revise');
     setError('');
+    setReviseNotice('');
     const { ok, status, data } = await api('/api/resume-builder/generate', {
       method: 'POST',
       body: JSON.stringify({
@@ -500,6 +534,7 @@ export default function ResumeBuilderApp() {
     });
     if (handleUnauthorized(status)) {
       setBusy('');
+      setError('Session expired. Enter the password again.');
       return;
     }
     if (!ok) {
@@ -507,12 +542,32 @@ export default function ResumeBuilderApp() {
       setError(data.error || 'Could not update the bullets.');
       return;
     }
-    const tightened = await verifyAndTighten(data.bullets || currentBullets);
+    const revised = bulletStrings(data.bullets);
+    if (revised.length !== 4) {
+      setBusy('');
+      setError('The updated bullets did not come back. Try again.');
+      return;
+    }
+    const tightened = bulletStrings(await verifyAndTighten(revised));
+    if (tightened.length !== 4) {
+      setBusy('');
+      setError('Could not update the bullets.');
+      return;
+    }
+    const unchanged = tightened.every(
+      (bullet, index) => bullet.replace(/[.]+$/, '') === currentBullets[index].replace(/[.]+$/, ''),
+    );
     setBusy('');
     setRoles((list) =>
       list.map((role, index) => (index === roleIndex ? { ...role, rewrittenBullets: tightened } : role)),
     );
+    if (unchanged) {
+      setError('The bullets did not change. Add a more specific correction and try again.');
+      return;
+    }
     setBulletFeedback('');
+    setFeedbackInterim('');
+    setReviseNotice('Bullets updated');
   }
 
   async function saveRoleAndContinue() {
@@ -1103,20 +1158,26 @@ export default function ResumeBuilderApp() {
                         className="rb-textarea"
                         style={{ minHeight: 90 }}
                         value={bulletFeedback}
-                        onChange={(event) => setBulletFeedback(event.target.value)}
+                        onChange={(event) => {
+                          setBulletFeedback(event.target.value);
+                          setReviseNotice('');
+                        }}
                         placeholder="Spot something inaccurate or want a tweak? Tell us what to change..."
                       />
                       <VoiceMemoButton
                         key={`bullet-feedback-${roleIndex}`}
                         value={bulletFeedback}
                         onChange={setBulletFeedback}
+                        onInterimChange={setFeedbackInterim}
                         disabled={Boolean(busy)}
                       />
+                      {error && step === 'edit' ? <p className="rb-error">{error}</p> : null}
+                      {reviseNotice ? <p className="rb-ok">{reviseNotice}</p> : null}
                       <div className="rb-row" style={{ marginTop: 10 }}>
                         <button
                           className="rb-btn rb-btn--brand"
                           type="submit"
-                          disabled={Boolean(busy) || !bulletFeedback.trim()}
+                          disabled={Boolean(busy) || !combinedSpokenText(bulletFeedback, feedbackInterim)}
                         >
                           {busy === 'revise' ? 'Updating...' : 'Update bullets'}
                         </button>

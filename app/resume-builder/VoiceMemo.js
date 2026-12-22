@@ -18,7 +18,7 @@ export function appendSpokenText(existing, spoken) {
   return `${base} ${chunk}`;
 }
 
-export default function VoiceMemoButton({ value, onChange, disabled }) {
+export default function VoiceMemoButton({ value, onChange, onInterimChange, disabled }) {
   const [supported, setSupported] = useState(true);
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState('');
@@ -27,9 +27,16 @@ export default function VoiceMemoButton({ value, onChange, disabled }) {
   const wantListenRef = useRef(false);
   const valueRef = useRef(value);
   const onChangeRef = useRef(onChange);
+  const onInterimChangeRef = useRef(onInterimChange);
 
   valueRef.current = value;
   onChangeRef.current = onChange;
+  onInterimChangeRef.current = onInterimChange;
+
+  function publishInterim(next) {
+    setInterim(next);
+    onInterimChangeRef.current?.(next);
+  }
 
   useEffect(() => {
     setSupported(Boolean(speechCtor()));
@@ -44,9 +51,15 @@ export default function VoiceMemoButton({ value, onChange, disabled }) {
   }, []);
 
   function stopListening() {
+    const leftover = String(interim || '').trim();
     wantListenRef.current = false;
     setListening(false);
-    setInterim('');
+    if (leftover) {
+      const next = appendSpokenText(valueRef.current, leftover);
+      valueRef.current = next;
+      onChangeRef.current(next);
+    }
+    publishInterim('');
     try {
       recognitionRef.current?.stop();
     } catch {
@@ -81,7 +94,7 @@ export default function VoiceMemoButton({ value, onChange, disabled }) {
         valueRef.current = next;
         onChangeRef.current(next);
       }
-      setInterim(interimText.trim());
+      publishInterim(interimText.trim());
     };
 
     recognition.onerror = (event) => {
@@ -99,7 +112,7 @@ export default function VoiceMemoButton({ value, onChange, disabled }) {
     recognition.onend = () => {
       if (!wantListenRef.current) {
         setListening(false);
-        setInterim('');
+        publishInterim('');
         return;
       }
       try {
@@ -107,7 +120,7 @@ export default function VoiceMemoButton({ value, onChange, disabled }) {
       } catch {
         wantListenRef.current = false;
         setListening(false);
-        setInterim('');
+        publishInterim('');
       }
     };
 
