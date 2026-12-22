@@ -195,7 +195,7 @@ export default function ResumeBuilderApp() {
     setError('');
     const { ok, status, data } = await api('/api/resume-builder/parse', {
       method: 'POST',
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, title: pasteTitle.trim() }),
     });
     setBusy('');
     if (handleUnauthorized(status)) return;
@@ -584,7 +584,7 @@ export default function ResumeBuilderApp() {
                           bullet points).
                         </p>
                         <button className="rb-btn rb-btn--brand" type="submit" disabled={Boolean(busy)}>
-                          {busy ? 'Reading work experience…' : 'Find past jobs'}
+                          {busy ? 'Reading work experience…' : 'Rewrite my experience'}
                         </button>
                       </form>
                     ) : null}
