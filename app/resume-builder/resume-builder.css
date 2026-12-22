@@ -267,6 +267,31 @@ body:has(.rb) {
   padding: 10px 12px;
   font-size: 13px;
   line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.rb-bubble__lead {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.rb-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+}
+
+.rb-questions--solo {
+  margin-top: 0;
+}
+
+.rb-questions li {
+  display: block;
+  margin: 0;
 }
 
 .rb-bubble--ai {

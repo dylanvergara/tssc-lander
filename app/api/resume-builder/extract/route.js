@@ -4,7 +4,7 @@ import { RESUME_BUILDER_LIMITS } from '../../../../lib/resume-builder/limits.js'
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 export async function POST(request) {
   const originError = requireOrigin(request);

@@ -1,4 +1,4 @@
-import { XAI_API_KEY_MISSING, grokConfigured, grokJson } from '../../../../lib/resume-builder/grok.js';
+import { GROK_MAX_TOKENS, XAI_API_KEY_MISSING, grokConfigured, grokJson } from '../../../../lib/resume-builder/grok.js';
 import { json, limitRequest, readJson, requireConfigured, requireOrigin, requireSession } from '../../../../lib/resume-builder/http.js';
 import { BULLET_SCHEMA, REGENERATE_SYSTEM } from '../../../../lib/resume-builder/prompts.js';
 import { normalizeHistory, normalizeRole } from '../../../../lib/resume-builder/roles.js';
@@ -38,8 +38,9 @@ export async function POST(request) {
       schemaName: 'resume_bullet',
       schema: BULLET_SCHEMA,
       temperature: 0.4,
+      maxTokens: GROK_MAX_TOKENS.regenerate,
     });
-    const tightened = await tightenBullets([result.bullet || current]);
+    const tightened = await tightenBullets([result.bullet || current], { allowModel: false });
     return json(200, { bullet: tightened[0].text, meta: tightened[0] });
   } catch (error) {
     console.error('[resume-builder] regenerate failed', error);
