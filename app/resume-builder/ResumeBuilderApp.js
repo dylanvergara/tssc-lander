@@ -1,0 +1,1007 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import VoiceMemoButton from './VoiceMemo';
+
+const WIDTH_LIMIT = 555;
+const CHAR_BUDGET = 95;
+
+function measureClientWidth(text) {
+  if (typeof document === 'undefined') return 0;
+  const canvas = measureClientWidth.canvas || (measureClientWidth.canvas = document.createElement('canvas'));
+  const ctx = canvas.getContext('2d');
+  ctx.font = '11pt "Times New Roman", Times, serif';
+  return ctx.measureText(String(text || '')).width;
+}
+
+function clientFits(text) {
+  const value = String(text || '').trim();
+  return value.length > 0 && value.length <= CHAR_BUDGET && measureClientWidth(value) <= WIDTH_LIMIT;
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    credentials: 'include',
+    ...options,
+    headers: {
+      ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.headers || {}),
+    },
+  });
+  const data = await response.json().catch(() => ({}));
+  return { ok: response.ok, status: response.status, data };
+}
+
+function copyText(value) {
+  return navigator.clipboard.writeText(value);
+}
+
+function roleHeader(role) {
+  const title = String(role.title || '').trim() || 'Role';
+  const company = String(role.company || '').trim();
+  const dates = String(role.dates || '').trim();
+  const left = company ? `${company} - ${title}` : title;
+  return dates ? `${left} (${dates})` : left;
+}
+
+function formatRoleCopy(role) {
+  const bullets = (role.rewrittenBullets || []).map((bullet) => `• ${bullet}`).join('\n');
+  return `${roleHeader(role)}\n${bullets}`;
+}
+
+function roleProgressLabel(role, roleIndex, total) {
+  const title = String(role.title || '').trim() || 'Untitled role';
+  const company = String(role.company || '').trim();
+  return `Role ${roleIndex + 1} of ${total}: ${title}${company ? ` at ${company}` : ''}`;
+}
+
+function emptyRole() {
+  return {
+    id: `manual-${Date.now()}`,
+    company: '',
+    title: '',
+    dates: '',
+    roleType: 'auto',
+    originalBullets: [''],
+    context: '',
+    startedFromScratch: true,
+  };
+}
+
+function emptyScratchRole() {
+  return {
+    id: `scratch-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    company: '',
+    title: '',
+    dates: '',
+    roleType: 'auto',
+    originalBullets: [],
+    context: '',
+    startedFromScratch: true,
+  };
+}
+
+function RoleTypeToggle({ value, onChange }) {
+  return (
+    <div className="rb-toggle">
+      {[
+        ['auto', 'Auto'],
+        ['sales', 'Sales'],
+        ['non-sales', 'Non-Sales'],
+      ].map(([id, label]) => (
+        <button key={id} type="button" className={value === id ? 'is-on' : ''} onClick={() => onChange(id)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function ResumeBuilderApp() {
+  const [booting, setBooting] = useState(true);
+  const [configured, setConfigured] = useState(true);
+  const [configError, setConfigError] = useState('');
+  const [authed, setAuthed] = useState(false);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const [intakeMode, setIntakeMode] = useState('paste');
+  const [paste, setPaste] = useState('');
+  const [pasteTitle, setPasteTitle] = useState('');
+  const [scratchRoles, setScratchRoles] = useState([emptyScratchRole()]);
+  const [dragOver, setDragOver] = useState(false);
+  const [roles, setRoles] = useState([]);
+  const [step, setStep] = useState('input');
+  const [roleIndex, setRoleIndex] = useState(0);
+  const [history, setHistory] = useState([]);
+  const [draftAnswer, setDraftAnswer] = useState('');
+  const [readyToGenerate, setReadyToGenerate] = useState(false);
+  const [completed, setCompleted] = useState([]);
+  const [copied, setCopied] = useState('');
+  const fileRef = useRef(null);
+
+  const currentRole = roles[roleIndex] || null;
+
+  useEffect(() => {
+    let cancelled = false;
+    api('/api/resume-builder/session')
+      .then(({ status, data }) => {
+        if (cancelled) return;
+        if (status === 503) {
+          setConfigured(false);
+          setConfigError(data.error || 'Work experience rewriter is not configured.');
+        }
+        setAuthed(Boolean(data.authenticated));
+      })
+      .catch(() => {
+        if (!cancelled) setError('Could not check access. Refresh and try again.');
+      })
+      .finally(() => {
+        if (!cancelled) setBooting(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function handleUnauthorized(status) {
+    if (status === 401) {
+      setAuthed(false);
+      setError('Session expired. Enter the password again.');
+      return true;
+    }
+    return false;
+  }
+
+  async function login(event) {
+    event.preventDefault();
+    setError('');
+    setBusy('login');
+    const { ok, data } = await api('/api/resume-builder/auth', {
+      method: 'POST',
+      body: JSON.stringify({ password }),
+    });
+    setBusy('');
+    if (!ok) {
+      setError(data.error || 'That password did not work.');
+      return;
+    }
+    setPassword('');
+    setShowPassword(false);
+    setAuthed(true);
+  }
+
+  async function logout() {
+    await api('/api/resume-builder/logout', { method: 'POST' });
+    setAuthed(false);
+    setStep('input');
+    setRoles([]);
+    setCompleted([]);
+    setHistory([]);
+    setScratchRoles([emptyScratchRole()]);
+    setPaste('');
+    setPasteTitle('');
+  }
+
+  function applyTitleOverride(parsedRoles) {
+    const title = pasteTitle.trim();
+    if (!title || parsedRoles.length !== 1) return parsedRoles;
+    return parsedRoles.map((role) => ({ ...role, title }));
+  }
+
+  async function parseText(text) {
+    setBusy('parse');
+    setError('');
+    const { ok, status, data } = await api('/api/resume-builder/parse', {
+      method: 'POST',
+      body: JSON.stringify({ text, title: pasteTitle.trim() }),
+    });
+    setBusy('');
+    if (handleUnauthorized(status)) return;
+    if (!ok) {
+      setError(data.error || 'Could not find past work experience.');
+      return;
+    }
+    setRoles(applyTitleOverride(data.roles || []));
+    setStep('review');
+  }
+
+  async function submitPaste(event) {
+    event.preventDefault();
+    setBusy('extract');
+    setError('');
+    const extracted = await api('/api/resume-builder/extract', {
+      method: 'POST',
+      body: JSON.stringify({ text: paste }),
+    });
+    setBusy('');
+    if (handleUnauthorized(extracted.status)) return;
+    if (!extracted.ok) {
+      setError(extracted.data.error || 'Could not read that work experience.');
+      return;
+    }
+    await parseText(extracted.data.text);
+  }
+
+  async function submitFile(file) {
+    if (!file) return;
+    setBusy('extract');
+    setError('');
+    const form = new FormData();
+    form.append('file', file);
+    const extracted = await api('/api/resume-builder/extract', { method: 'POST', body: form });
+    setBusy('');
+    if (handleUnauthorized(extracted.status)) return;
+    if (!extracted.ok) {
+      setError(extracted.data.error || 'Could not read that file.');
+      return;
+    }
+    setPaste(extracted.data.text || '');
+    await parseText(extracted.data.text);
+  }
+
+  function updateRole(id, patch) {
+    setRoles((list) => list.map((role) => (role.id === id ? { ...role, ...patch } : role)));
+  }
+
+  function updateScratchRole(id, patch) {
+    setScratchRoles((list) => list.map((role) => (role.id === id ? { ...role, ...patch } : role)));
+  }
+
+  function cleanedRoles(list) {
+    return list
+      .map((role) => ({
+        ...role,
+        company: String(role.company || '').trim(),
+        title: String(role.title || '').trim(),
+        dates: String(role.dates || '').trim(),
+        context: String(role.context || '').trim(),
+        originalBullets: (role.originalBullets || []).map((item) => item.trim()).filter(Boolean),
+        startedFromScratch: Boolean(role.startedFromScratch) || !(role.originalBullets || []).some((item) => String(item || '').trim()),
+      }))
+      .filter((role) => role.title);
+  }
+
+  async function beginInterview(nextRoles) {
+    const cleaned = cleanedRoles(nextRoles);
+    if (!cleaned.length) {
+      setError('Add a Job Position Title for at least one role.');
+      return;
+    }
+    setRoles(cleaned);
+    setRoleIndex(0);
+    setCompleted([]);
+    setHistory([]);
+    setReadyToGenerate(false);
+    setDraftAnswer('');
+    setStep('interview');
+    await askInterview(cleaned[0], []);
+  }
+
+  async function startInterview() {
+    await beginInterview(roles);
+  }
+
+  async function startScratchInterview() {
+    await beginInterview(scratchRoles);
+  }
+
+  async function askInterview(role, nextHistory) {
+    setBusy('interview');
+    setError('');
+    const { ok, status, data } = await api('/api/resume-builder/interview', {
+      method: 'POST',
+      body: JSON.stringify({ role, history: nextHistory }),
+    });
+    setBusy('');
+    if (handleUnauthorized(status)) return false;
+    if (!ok) {
+      setError(data.error || 'Could not start the interview.');
+      return false;
+    }
+    const questions = (data.questions || []).map((item, index) => `${index + 1}. ${item}`).join('\n');
+    const message = [data.message, questions].filter(Boolean).join('\n\n');
+    setHistory([...nextHistory, { role: 'assistant', content: message }]);
+    setReadyToGenerate(Boolean(data.readyToGenerate));
+    return true;
+  }
+
+  async function sendAnswer(event) {
+    event.preventDefault();
+    const answer = draftAnswer.trim();
+    if (!answer || !currentRole) return;
+    const previousHistory = history;
+    const nextHistory = [...history, { role: 'user', content: answer }];
+    setHistory(nextHistory);
+    setDraftAnswer('');
+    const ok = await askInterview(currentRole, nextHistory);
+    if (!ok) {
+      setHistory(previousHistory);
+      setDraftAnswer(answer);
+    }
+  }
+
+  async function verifyAndTighten(bullets) {
+    const measured = bullets.map((text) => ({ text, fits: clientFits(text) }));
+    if (measured.every((item) => item.fits)) return bullets;
+    const { ok, status, data } = await api('/api/resume-builder/tighten', {
+      method: 'POST',
+      body: JSON.stringify({ bullets }),
+    });
+    if (handleUnauthorized(status)) return bullets;
+    if (!ok) return bullets;
+    return data.bullets || bullets;
+  }
+
+  async function generateBullets(skipInterview) {
+    if (!currentRole) return;
+    setBusy('generate');
+    setError('');
+    const { ok, status, data } = await api('/api/resume-builder/generate', {
+      method: 'POST',
+      body: JSON.stringify({ role: currentRole, history, skipInterview }),
+    });
+    if (handleUnauthorized(status)) {
+      setBusy('');
+      return;
+    }
+    if (!ok) {
+      setBusy('');
+      setError(data.error || 'Could not generate bullets.');
+      return;
+    }
+    const tightened = await verifyAndTighten(data.bullets || []);
+    setBusy('');
+    setRoles((list) =>
+      list.map((role, index) => (index === roleIndex ? { ...role, rewrittenBullets: tightened } : role)),
+    );
+    setStep('edit');
+  }
+
+  async function tightenOne(index) {
+    const bullets = currentRole?.rewrittenBullets || [];
+    setBusy(`tighten-${index}`);
+    const { ok, status, data } = await api('/api/resume-builder/tighten', {
+      method: 'POST',
+      body: JSON.stringify({ bullet: bullets[index] }),
+    });
+    setBusy('');
+    if (handleUnauthorized(status)) return;
+    if (!ok) {
+      setError(data.error || 'Could not tighten that bullet.');
+      return;
+    }
+    const next = [...bullets];
+    next[index] = data.bullets?.[0] || next[index];
+    updateRole(currentRole.id, { rewrittenBullets: next });
+  }
+
+  async function regenerateOne(index) {
+    const bullets = currentRole?.rewrittenBullets || [];
+    setBusy(`regen-${index}`);
+    const { ok, status, data } = await api('/api/resume-builder/regenerate', {
+      method: 'POST',
+      body: JSON.stringify({ role: currentRole, history, bullet: bullets[index], index }),
+    });
+    setBusy('');
+    if (handleUnauthorized(status)) return;
+    if (!ok) {
+      setError(data.error || 'Could not regenerate that bullet.');
+      return;
+    }
+    let nextBullet = data.bullet;
+    if (!clientFits(nextBullet)) {
+      const tightened = await verifyAndTighten([nextBullet]);
+      nextBullet = tightened[0] || nextBullet;
+    }
+    const next = [...bullets];
+    next[index] = nextBullet;
+    updateRole(currentRole.id, { rewrittenBullets: next });
+  }
+
+  async function saveRoleAndContinue() {
+    const finished = {
+      ...currentRole,
+      rewrittenBullets: currentRole.rewrittenBullets || [],
+    };
+    const nextCompleted = [...completed.filter((role) => role.id !== finished.id), finished];
+    setCompleted(nextCompleted);
+    if (roleIndex + 1 >= roles.length) {
+      setStep('done');
+      return;
+    }
+    const nextIndex = roleIndex + 1;
+    setRoleIndex(nextIndex);
+    setHistory([]);
+    setReadyToGenerate(false);
+    setDraftAnswer('');
+    setStep('interview');
+    await askInterview(roles[nextIndex], []);
+  }
+
+  async function markCopied(label, value) {
+    try {
+      await copyText(value);
+      setCopied(label);
+      setTimeout(() => setCopied(''), 1600);
+    } catch {
+      setError('Copy failed. Select the text and copy it manually.');
+    }
+  }
+
+  const allCopy = useMemo(
+    () => completed.map(formatRoleCopy).join('\n\n'),
+    [completed],
+  );
+
+  if (booting) {
+    return (
+      <div className="rb">
+        <div className="rb-wrap">
+          <p className="rb-muted">Checking access…</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rb">
+      <header className="rb-nav">
+        <img src="/images/logo-white-bg.png" alt="The Serial Sales Community" className="rb-nav__logo" />
+        <p className="rb-nav__title">Work Experience Bullet Rewriter</p>
+        {authed ? (
+          <button type="button" className="rb-nav__lock" onClick={logout}>
+            Lock
+          </button>
+        ) : null}
+      </header>
+
+      <div className="rb-wrap">
+        {!configured ? (
+          <div className="rb-card rb-gate">
+            <p className="rb-eyebrow">Server setup</p>
+            <h1 className="rb-h1">Work experience rewriter unavailable</h1>
+            <p className="rb-error">{configError}</p>
+          </div>
+        ) : null}
+
+        {configured && !authed ? (
+          <form className="rb-card rb-gate" onSubmit={login}>
+            <p className="rb-eyebrow">Private tool</p>
+            <h1 className="rb-h1">Enter the password</h1>
+            <p className="rb-lead" style={{ marginBottom: 16 }}>
+              This TSSC work experience bullet rewriter is password gated.
+            </p>
+            {error ? <p className="rb-error">{error}</p> : null}
+            <label className="rb-label" htmlFor="rb-password">
+              Password
+            </label>
+            <div className="rb-password">
+              <input
+                id="rb-password"
+                className="rb-input"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              <button
+                type="button"
+                className="rb-password__toggle"
+                onClick={() => setShowPassword((value) => !value)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? 'Hide password' : 'Show password'}
+              </button>
+            </div>
+            <div style={{ height: 12 }} />
+            <button className="rb-btn rb-btn--brand" type="submit" disabled={busy === 'login'}>
+              {busy === 'login' ? 'Checking…' : 'Unlock'}
+            </button>
+          </form>
+        ) : null}
+
+        {configured && authed ? (
+          <>
+            <div className="rb-hero">
+              <p className="rb-eyebrow">TSSC member tool</p>
+              <h1 className="rb-h1">Rewrite Work Experience bullets for past jobs.</h1>
+              <p className="rb-lead">
+                This tool rewrites the bullet points under each past job. It does not rewrite a summary, header,
+                education, or skills. Paste past work experience, upload a file, or start from scratch, then copy four
+                quantified bullets sized for Google Docs.
+              </p>
+            </div>
+
+            {error ? <p className="rb-error">{error}</p> : null}
+
+            <div className="rb-grid">
+              <section className="rb-card">
+                {step === 'input' ? (
+                  <div>
+                    <h2>1. Add past work experience</h2>
+                    <p className="rb-muted">
+                      Work Experience bullets only. Summary, header, education, and skills are ignored.
+                    </p>
+                    <div className="rb-modes" role="tablist" aria-label="How to add past jobs">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={intakeMode === 'paste'}
+                        className={intakeMode === 'paste' ? 'is-on' : ''}
+                        onClick={() => setIntakeMode('paste')}
+                      >
+                        Paste past work experience
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={intakeMode === 'upload'}
+                        className={intakeMode === 'upload' ? 'is-on' : ''}
+                        onClick={() => setIntakeMode('upload')}
+                      >
+                        Upload a file
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={intakeMode === 'scratch'}
+                        className={intakeMode === 'scratch' ? 'is-on' : ''}
+                        onClick={() => setIntakeMode('scratch')}
+                      >
+                        Start from scratch
+                      </button>
+                    </div>
+
+                    {intakeMode === 'paste' ? (
+                      <form onSubmit={submitPaste}>
+                        <label className="rb-label" htmlFor="rb-paste-title">
+                          Job Position Title
+                        </label>
+                        <input
+                          id="rb-paste-title"
+                          className="rb-input"
+                          value={pasteTitle}
+                          onChange={(event) => setPasteTitle(event.target.value)}
+                          placeholder="Account Executive, High-Ticket Closer, Operations Manager"
+                        />
+                        <p className="rb-hint">Optional override if you are pasting a single job.</p>
+                        <label className="rb-label" htmlFor="rb-paste">
+                          Paste past work experience
+                        </label>
+                        <textarea
+                          id="rb-paste"
+                          className="rb-textarea"
+                          value={paste}
+                          onChange={(event) => setPaste(event.target.value)}
+                          placeholder="Paste your past jobs or your full resume. We only extract and rewrite your Work Experience bullet points."
+                        />
+                        <VoiceMemoButton value={paste} onChange={setPaste} disabled={Boolean(busy)} />
+                        <p className="rb-hint">
+                          Paste your past jobs or your full resume. We only extract and rewrite your Work Experience
+                          bullet points.
+                        </p>
+                        <button className="rb-btn rb-btn--brand" type="submit" disabled={Boolean(busy)}>
+                          {busy ? 'Reading work experience…' : 'Rewrite my experience'}
+                        </button>
+                      </form>
+                    ) : null}
+
+                    {intakeMode === 'upload' ? (
+                      <div>
+                        <label className="rb-label" htmlFor="rb-upload-title">
+                          Job Position Title
+                        </label>
+                        <input
+                          id="rb-upload-title"
+                          className="rb-input"
+                          value={pasteTitle}
+                          onChange={(event) => setPasteTitle(event.target.value)}
+                          placeholder="Account Executive, High-Ticket Closer, Operations Manager"
+                        />
+                        <p className="rb-hint">Optional override if the file has a single job.</p>
+                        <div
+                          className={`rb-drop${dragOver ? ' is-over' : ''}`}
+                          onDragOver={(event) => {
+                            event.preventDefault();
+                            setDragOver(true);
+                          }}
+                          onDragLeave={() => setDragOver(false)}
+                          onDrop={(event) => {
+                            event.preventDefault();
+                            setDragOver(false);
+                            submitFile(event.dataTransfer.files?.[0]);
+                          }}
+                        >
+                          <p className="rb-muted">Drop a .pdf or .docx of past jobs or a full resume. 5 MB max.</p>
+                          <p className="rb-hint">We only extract and rewrite Work Experience bullet points.</p>
+                          <div style={{ height: 10 }} />
+                          <button type="button" className="rb-btn rb-btn--ghost" onClick={() => fileRef.current?.click()}>
+                            Choose file
+                          </button>
+                          <input
+                            ref={fileRef}
+                            type="file"
+                            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                            hidden
+                            onChange={(event) => submitFile(event.target.files?.[0])}
+                          />
+                        </div>
+                        {busy ? <p className="rb-muted">Reading work experience…</p> : null}
+                      </div>
+                    ) : null}
+
+                    {intakeMode === 'scratch' ? (
+                      <div>
+                        <p className="rb-muted">
+                          No resume or bullet points needed. Enter the job title, then type or speak what you did.
+                        </p>
+                        <div style={{ height: 12 }} />
+                        {scratchRoles.map((role, index) => (
+                          <div className="rb-role" key={role.id}>
+                            <div className="rb-role__top">
+                              <p className="rb-label" style={{ margin: 0 }}>
+                                Role {index + 1}
+                              </p>
+                              {scratchRoles.length > 1 ? (
+                                <button
+                                  type="button"
+                                  className="rb-btn rb-btn--ghost rb-btn--small"
+                                  onClick={() => setScratchRoles((list) => list.filter((item) => item.id !== role.id))}
+                                >
+                                  Remove
+                                </button>
+                              ) : null}
+                            </div>
+                            <div style={{ height: 10 }} />
+                            <label className="rb-label" htmlFor={`rb-scratch-title-${role.id}`}>
+                              Job Position Title <span className="rb-required">required</span>
+                            </label>
+                            <input
+                              id={`rb-scratch-title-${role.id}`}
+                              className="rb-input"
+                              value={role.title}
+                              onChange={(event) => updateScratchRole(role.id, { title: event.target.value })}
+                              placeholder="Account Executive, High-Ticket Closer, Operations Manager"
+                              required
+                            />
+                            <div style={{ height: 8 }} />
+                            <label className="rb-label" htmlFor={`rb-scratch-company-${role.id}`}>
+                              Company
+                            </label>
+                            <input
+                              id={`rb-scratch-company-${role.id}`}
+                              className="rb-input"
+                              value={role.company}
+                              onChange={(event) => updateScratchRole(role.id, { company: event.target.value })}
+                              placeholder="Optional"
+                            />
+                            <div style={{ height: 8 }} />
+                            <label className="rb-label" htmlFor={`rb-scratch-dates-${role.id}`}>
+                              Dates
+                            </label>
+                            <input
+                              id={`rb-scratch-dates-${role.id}`}
+                              className="rb-input"
+                              value={role.dates}
+                              onChange={(event) => updateScratchRole(role.id, { dates: event.target.value })}
+                              placeholder="Optional"
+                            />
+                            <div style={{ height: 8 }} />
+                            <p className="rb-label">Role type</p>
+                            <RoleTypeToggle
+                              value={role.roleType}
+                              onChange={(roleType) => updateScratchRole(role.id, { roleType })}
+                            />
+                            <div style={{ height: 10 }} />
+                            <label className="rb-label" htmlFor={`rb-scratch-context-${role.id}`}>
+                              What did you do?
+                            </label>
+                            <textarea
+                              id={`rb-scratch-context-${role.id}`}
+                              className="rb-textarea"
+                              style={{ minHeight: 110 }}
+                              value={role.context}
+                              onChange={(event) => updateScratchRole(role.id, { context: event.target.value })}
+                              placeholder="Optional brain dump. Type or use Voice memo. No existing bullets required."
+                            />
+                            <VoiceMemoButton
+                              value={role.context}
+                              onChange={(context) => updateScratchRole(role.id, { context })}
+                              disabled={Boolean(busy)}
+                            />
+                          </div>
+                        ))}
+                        <div className="rb-row">
+                          <button
+                            type="button"
+                            className="rb-btn rb-btn--ghost"
+                            onClick={() => setScratchRoles((list) => [...list, emptyScratchRole()])}
+                          >
+                            Add another role
+                          </button>
+                          <button
+                            type="button"
+                            className="rb-btn rb-btn--brand"
+                            onClick={startScratchInterview}
+                            disabled={Boolean(busy)}
+                          >
+                            Start interview
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {step === 'review' ? (
+                  <div>
+                    <h2>2. Review past jobs</h2>
+                    <p className="rb-muted">
+                      Confirm each Job Position Title, toggle Auto / Sales / Non-Sales, remove a job, or add one that was
+                      missed. Only Work Experience bullets are rewritten.
+                    </p>
+                    <div style={{ height: 12 }} />
+                    {roles.map((role) => (
+                      <div className="rb-role" key={role.id}>
+                        <div className="rb-role__top">
+                          <RoleTypeToggle
+                            value={role.roleType || 'auto'}
+                            onChange={(roleType) => updateRole(role.id, { roleType })}
+                          />
+                          <button
+                            type="button"
+                            className="rb-btn rb-btn--ghost rb-btn--small"
+                            onClick={() => setRoles((list) => list.filter((item) => item.id !== role.id))}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        <div style={{ height: 10 }} />
+                        <label className="rb-label" htmlFor={`rb-role-title-${role.id}`}>
+                          Job Position Title
+                        </label>
+                        <input
+                          id={`rb-role-title-${role.id}`}
+                          className="rb-input"
+                          value={role.title}
+                          onChange={(event) => updateRole(role.id, { title: event.target.value })}
+                          placeholder="Account Executive, High-Ticket Closer, Operations Manager"
+                        />
+                        <div style={{ height: 8 }} />
+                        <input
+                          className="rb-input"
+                          value={role.company}
+                          onChange={(event) => updateRole(role.id, { company: event.target.value })}
+                          placeholder="Company"
+                        />
+                        <div style={{ height: 8 }} />
+                        <input
+                          className="rb-input"
+                          value={role.dates}
+                          onChange={(event) => updateRole(role.id, { dates: event.target.value })}
+                          placeholder="Dates"
+                        />
+                        <div style={{ height: 8 }} />
+                        <label className="rb-label" htmlFor={`rb-role-bullets-${role.id}`}>
+                          Original work experience bullets
+                        </label>
+                        <textarea
+                          id={`rb-role-bullets-${role.id}`}
+                          className="rb-textarea"
+                          style={{ minHeight: 90 }}
+                          value={(role.originalBullets || []).join('\n')}
+                          onChange={(event) =>
+                            updateRole(role.id, { originalBullets: event.target.value.split('\n') })
+                          }
+                          placeholder="One bullet per line. Optional if you will describe the job in the interview."
+                        />
+                        <VoiceMemoButton
+                          value={(role.originalBullets || []).join('\n')}
+                          onChange={(text) => updateRole(role.id, { originalBullets: text.split('\n') })}
+                          disabled={Boolean(busy)}
+                        />
+                      </div>
+                    ))}
+                    <div className="rb-row">
+                      <button type="button" className="rb-btn rb-btn--ghost" onClick={() => setRoles((list) => [...list, emptyRole()])}>
+                        Add a missed job
+                      </button>
+                      <button type="button" className="rb-btn rb-btn--brand" onClick={startInterview} disabled={Boolean(busy)}>
+                        Start interviews
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {step === 'interview' && currentRole ? (
+                  <div>
+                    <p className="rb-progress">{roleProgressLabel(currentRole, roleIndex, roles.length)}</p>
+                    <h2>3. Fill in the missing details</h2>
+                    <p className="rb-muted">
+                      {currentRole.startedFromScratch || !(currentRole.originalBullets || []).length
+                        ? 'This job started with little or no existing copy. Answer the discovery questions with honest details. Do not guess fake precision.'
+                        : currentRole.roleType === 'sales'
+                          ? 'Sales roles: ranking, quota or KPI attainment, and results vs team or industry norms.'
+                          : currentRole.roleType === 'non-sales'
+                            ? 'Non-sales roles: unique value, team results, time or money saved, volume, and recognition.'
+                            : 'Share honest responsibilities, volume, and results. Do not guess fake precision.'}
+                    </p>
+                    <label className="rb-label" htmlFor="rb-interview-title">
+                      Job Position Title
+                    </label>
+                    <input
+                      id="rb-interview-title"
+                      className="rb-input"
+                      value={currentRole.title}
+                      onChange={(event) => updateRole(currentRole.id, { title: event.target.value })}
+                      placeholder="Account Executive, High-Ticket Closer, Operations Manager"
+                    />
+                    <div style={{ height: 12 }} />
+                    {currentRole.context ? (
+                      <p className="rb-context-note">
+                        <strong>Your notes:</strong> {currentRole.context}
+                      </p>
+                    ) : null}
+                    {(currentRole.originalBullets || []).length ? (
+                      <ul className="rb-original">
+                        {(currentRole.originalBullets || []).map((bullet) => (
+                          <li key={bullet}>{bullet}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    <div className="rb-chat">
+                      {history.map((turn, index) => (
+                        <div key={`${turn.role}-${index}`} className={`rb-bubble rb-bubble--${turn.role === 'assistant' ? 'ai' : 'user'}`}>
+                          {turn.content}
+                        </div>
+                      ))}
+                    </div>
+                    <form onSubmit={sendAnswer}>
+                      <textarea
+                        className="rb-textarea"
+                        style={{ minHeight: 90 }}
+                        value={draftAnswer}
+                        onChange={(event) => setDraftAnswer(event.target.value)}
+                        placeholder="Answer with honest numbers or ranges. Do not guess fake precision."
+                      />
+                      <VoiceMemoButton
+                        key={`chat-voice-${history.length}`}
+                        value={draftAnswer}
+                        onChange={setDraftAnswer}
+                        disabled={Boolean(busy)}
+                      />
+                      <div className="rb-row" style={{ marginTop: 10 }}>
+                        <button className="rb-btn rb-btn--brand" type="submit" disabled={Boolean(busy) || !draftAnswer.trim()}>
+                          {busy === 'interview' ? 'Asking…' : 'Send answer'}
+                        </button>
+                        <button
+                          className="rb-btn rb-btn--ghost"
+                          type="button"
+                          onClick={() => generateBullets(true)}
+                          disabled={Boolean(busy)}
+                        >
+                          Skip & Generate 4 Bullets Now
+                        </button>
+                        {readyToGenerate ? (
+                          <button className="rb-btn rb-btn--ghost" type="button" onClick={() => generateBullets(false)} disabled={Boolean(busy)}>
+                            Generate 4 bullets
+                          </button>
+                        ) : null}
+                      </div>
+                    </form>
+                  </div>
+                ) : null}
+
+                {step === 'edit' && currentRole ? (
+                  <div>
+                    <p className="rb-progress">{roleProgressLabel(currentRole, roleIndex, roles.length)}</p>
+                    <h2>4. Edit Work Experience bullets for a 1-line Google Docs fit</h2>
+                    {(currentRole.rewrittenBullets || []).map((bullet, index) => {
+                      const width = measureClientWidth(bullet);
+                      const fits = clientFits(bullet);
+                      return (
+                        <div className="rb-bullet" key={`${currentRole.id}-${index}`}>
+                          <div className="rb-preview">
+                            <div className="rb-preview__line">
+                              <span className="rb-preview__mark">•</span>
+                              <span className="rb-preview__text">{bullet}</span>
+                            </div>
+                          </div>
+                          <div className="rb-meter">
+                            <span className={`rb-badge ${fits ? 'rb-badge--fit' : 'rb-badge--over'}`}>
+                              {fits ? 'Fits 1 line' : 'Over 1 line'}
+                            </span>
+                            <span className="rb-muted">
+                              {bullet.length} chars | {Math.round(width)}px / {WIDTH_LIMIT}px
+                            </span>
+                          </div>
+                          <textarea
+                            className="rb-textarea"
+                            style={{ minHeight: 64 }}
+                            value={bullet}
+                            onChange={(event) => {
+                              const next = [...currentRole.rewrittenBullets];
+                              next[index] = event.target.value.replace(/\u00B7/g, '|').replace(/[\u2014\u2013]/g, '-');
+                              updateRole(currentRole.id, { rewrittenBullets: next });
+                            }}
+                          />
+                          <div className="rb-row" style={{ marginTop: 8 }}>
+                            <button type="button" className="rb-btn rb-btn--ghost rb-btn--small" onClick={() => markCopied(`b-${index}`, bullet)}>
+                              Copy bullet
+                            </button>
+                            <button type="button" className="rb-btn rb-btn--ghost rb-btn--small" onClick={() => tightenOne(index)} disabled={Boolean(busy)}>
+                              Tighten
+                            </button>
+                            <button type="button" className="rb-btn rb-btn--ghost rb-btn--small" onClick={() => regenerateOne(index)} disabled={Boolean(busy)}>
+                              Regenerate
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <div className="rb-row">
+                      <button
+                        type="button"
+                        className="rb-btn rb-btn--ghost"
+                        onClick={() => markCopied('four', (currentRole.rewrittenBullets || []).map((item) => `• ${item}`).join('\n'))}
+                      >
+                        Copy 4 bullets
+                      </button>
+                      <button type="button" className="rb-btn rb-btn--brand" onClick={saveRoleAndContinue} disabled={Boolean(busy)}>
+                        {roleIndex + 1 >= roles.length ? 'Finish' : 'Save and next role'}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {step === 'done' ? (
+                  <div>
+                    <h2>Rewritten Work Experience bullets are ready</h2>
+                    <p className="rb-muted">Copy the bullets and paste them into Google Docs. No file export is needed.</p>
+                    <div style={{ height: 12 }} />
+                    <button type="button" className="rb-btn rb-btn--brand" onClick={() => markCopied('all', allCopy)}>
+                      Copy all roles
+                    </button>
+                    {copied ? <p className="rb-ok">Copied.</p> : null}
+                  </div>
+                ) : null}
+              </section>
+
+              <aside className="rb-card">
+                <h2>Rewritten Work Experience</h2>
+                {completed.length === 0 ? (
+                  <p className="rb-muted">Finished jobs will land here with their 4 Work Experience bullets.</p>
+                ) : (
+                  completed.map((role) => (
+                    <div className="rb-summary-role" key={role.id}>
+                      <h3>{roleHeader(role)}</h3>
+                      {(role.rewrittenBullets || []).map((bullet) => (
+                        <p key={bullet}>• {bullet}</p>
+                      ))}
+                      <button
+                        type="button"
+                        className="rb-btn rb-btn--ghost rb-btn--small"
+                        onClick={() => markCopied(role.id, formatRoleCopy(role))}
+                      >
+                        Copy 4 bullets
+                      </button>
+                    </div>
+                  ))
+                )}
+                {completed.length ? (
+                  <button type="button" className="rb-btn rb-btn--brand" onClick={() => markCopied('all-side', allCopy)}>
+                    Copy all roles
+                  </button>
+                ) : null}
+                {copied ? <p className="rb-ok">Copied.</p> : null}
+              </aside>
+            </div>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}

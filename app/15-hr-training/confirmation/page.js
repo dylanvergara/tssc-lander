@@ -1,6 +1,6 @@
 export const metadata = {
-  title: "You're in — check your inbox | The Serial Sales Community",
-  description: 'Your 15 Hour Free Training is on the way — check your inbox.',
+  title: "You're in. Check your inbox | The Serial Sales Community",
+  description: 'Your 15 Hour Free Training is on the way. Check your inbox.',
   robots: { index: false, follow: false },
 };
 
@@ -27,7 +27,7 @@ export default function ConfirmationPage() {
 
         <div className="lm15__media">
           <div className="vsl-glow lm15__media-frame">
-            <img src="/images/15-hr-training-cover.jpg?v=2" alt="The 15 Hour Free Training — Parts 1 and 2 curriculum" className="lm15__img" />
+            <img src="/images/15-hr-training-cover.jpg?v=2" alt="The 15 Hour Free Training: Parts 1 and 2 curriculum" className="lm15__img" />
           </div>
         </div>
 

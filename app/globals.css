@@ -844,7 +844,7 @@ body:has(.tpt-page) > .formkit-form { margin: 0 auto !important; display: block 
   justify-content: center;
   gap: 20px;
   width: 100%; max-width: 620px; margin: 0 auto;
-  padding: 28px 20px 28px;       /* nav removed — reclaim the space */
+  padding: 28px 20px 28px;       /* nav removed: reclaim the space */
   box-sizing: border-box;
   text-align: center;
 }
@@ -923,7 +923,7 @@ body:has(.tpt-page) > .formkit-form { margin: 0 auto !important; display: block 
 }
 .lm15__sub--note { font-size: 13px; color: rgba(255,255,255,0.42); }
 
-/* Confirmation page — a little more breathing room */
+/* Confirmation page: a little more breathing room */
 .lm15--confirm .lm15__inner { gap: 26px; }
 .lm15--confirm .lm15__head { gap: 16px; }
 .lm15__ps a { color: rgba(182,205,222,0.85); text-decoration: underline; text-underline-offset: 2px; }

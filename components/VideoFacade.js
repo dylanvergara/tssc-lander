@@ -18,7 +18,7 @@ export default function VideoFacade({ videoId, platform = 'youtube', title, smal
       ? `https://fast.wistia.com/embed/medias/${videoId}/swatch`
       : '/images/thumb-placeholder.jpg';
 
-  // Wistia uses a web component — render it directly when playing
+  // Wistia uses a web component: render it directly when playing
   if (playing && platform === 'wistia') {
     return (
       <div className="video-facade" style={{ cursor: 'default' }}>

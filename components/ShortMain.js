@@ -116,7 +116,7 @@ export default function ShortMain({ data, tenkCount = FALLBACK_TENK_COUNT }) {
     setFormOpen(true);
   };
 
-  // Once formOpen flips to true, the div mounts — then trigger tf.load()
+  // Once formOpen flips to true, the div mounts: then trigger tf.load()
   // so Typeform scans the newly-mounted div even if the script already ran
   useEffect(() => {
     if (!formOpen) return;
@@ -131,7 +131,7 @@ export default function ShortMain({ data, tenkCount = FALLBACK_TENK_COUNT }) {
         s.async = true;
         document.body.appendChild(s);
       } else if (window.tf && typeof window.tf.load === 'function') {
-        // Script already loaded — re-scan DOM for new data-tf-live divs
+        // Script already loaded: re-scan DOM for new data-tf-live divs
         window.tf.load();
       }
     }, 150);

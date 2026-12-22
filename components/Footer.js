@@ -10,9 +10,9 @@ export default function Footer({ data, openInNewTab = false }) {
         {/* Fix 11: Privacy & Terms links */}
         <div className="footer__links">
           <a href="/privacy-policy" className="footer__link" {...linkProps}>Privacy Policy</a>
-          <span className="footer__sep">·</span>
+          <span className="footer__sep">|</span>
           <a href="/terms-and-conditions" className="footer__link" {...linkProps}>Terms &amp; Conditions</a>
-          <span className="footer__sep">·</span>
+          <span className="footer__sep">|</span>
           <a href="mailto:dylan@serialsales.co" className="footer__link" {...linkProps}>Contact</a>
         </div>
 

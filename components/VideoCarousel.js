@@ -29,6 +29,7 @@ function CarouselCard({ vid, copy, anchor, open, onToggle, playing, onPlay }) {
         </div>
       </div>
 
+      {/* Middle: read more. Only renders the toggle if a bio exists. */}
       {vid.bio && (
         <div className="carousel-card__bio-section">
           <button

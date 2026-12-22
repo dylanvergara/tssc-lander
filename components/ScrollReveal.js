@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 
 export default function ScrollReveal() {
   useEffect(() => {
-    // One-time smooth fade-in on scroll — no dimming, no flicker
+    // One-time smooth fade-in on scroll: no dimming, no flicker
     const els = document.querySelectorAll('.reveal');
     if (!els.length) return;
 

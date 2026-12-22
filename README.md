@@ -1,4 +1,4 @@
-# The Serial Sales Community — Next.js v3
+# The Serial Sales Community: Next.js v3
 
 ## Quick Start
 ```bash
@@ -10,15 +10,15 @@ npm install && npm run dev
 Push contents of this folder to the ROOT of your GitHub repo. Vercel auto-detects Next.js.
 
 ## Images included (place in public/images/)
-- `logo-white-bg.png` / `logo-transparent.png` — logos ✓
-- `team/dylan-presenting.jpg` — Dylan presenting to room ✓ → About section
-- `events/meetup-trophies.jpg` — 3rd Annual Meet Up group shot ✓ → Wins section
-- `trophies/trophies-real.jpg` — trophies lined up on floor ✓ → Wins section
-- `trophies/trophies-promo.png` — TSSC Trophies graphic ✓ → Wins section
-- `events/outdoor-meeting.jpg` — outdoor member session ✓ → Events section
-- `events/presentation.jpg` — live workshop ✓ → Events section
-- `events/community-night.jpg` — group night out ✓ → Events section
-- `process-timeline.png` — 6-month student timeline ✓ → Process section
+- `logo-white-bg.png` / `logo-transparent.png`: logos ✓
+- `team/dylan-presenting.jpg`: Dylan presenting to room ✓ → About section
+- `events/meetup-trophies.jpg`: 3rd Annual Meet Up group shot ✓ → Wins section
+- `trophies/trophies-real.jpg`: trophies lined up on floor ✓ → Wins section
+- `trophies/trophies-promo.png`: TSSC Trophies graphic ✓ → Wins section
+- `events/outdoor-meeting.jpg`: outdoor member session ✓ → Events section
+- `events/presentation.jpg`: live workshop ✓ → Events section
+- `events/community-night.jpg`: group night out ✓ → Events section
+- `process-timeline.png`: 6-month student timeline ✓ → Process section
 
 ## Adding proof screenshots
 Drop into `public/images/proof/` and add to `data/content.js`:
@@ -47,6 +47,17 @@ The page does not rewrite the URL. Beehiiv reads the address the visitor loaded,
 The confirmation creative is `SROTD_CONFIRM_IMAGE` in `app/srotd/confirmation/page.js`. Leave it empty and no image is rendered.
 
 The signup slot is `components/srotd/SrotdSignup.js`. It mounts Dylan's Beehiiv embed in place. The page does not call the Beehiiv API and does not need `BEEHIIV_API_KEY`.
+
+## Resume Bullet Rewriter
+
+`/resume-builder` is a password-gated tool for rewriting Work Experience bullet points for past jobs into four one-line Google Docs bullets per role. It does not rewrite a full resume (no summary, header, education, or skills). It is not linked from the public lander.
+
+Env vars for the Vercel project:
+
+- `RESUME_BUILDER_PASSWORD`: required. Unset means the page and `/api/resume-builder/*` fail closed.
+- `RESUME_BUILDER_SESSION_SECRET`: optional cookie signing secret. Falls back to `RESUME_BUILDER_PASSWORD`.
+- `XAI_API_KEY`: required for Grok parse, interview, generate, tighten, and regenerate. `xAPI_TSSC_Resume_Builder` is used when `XAI_API_KEY` is unset.
+- `XAI_MODEL`: optional. Defaults to `grok-4.7`.
 
 ## Wins Challenge
 
