@@ -95,6 +95,34 @@ function emptyScratchRole() {
   };
 }
 
+function ThinkingDots() {
+  return (
+    <span className="rb-thinking__dots" aria-hidden="true">
+      <span className="rb-thinking__dot" />
+      <span className="rb-thinking__dot" />
+      <span className="rb-thinking__dot" />
+    </span>
+  );
+}
+
+function ThinkingStatus({ label = 'Thinking', className = '' }) {
+  return (
+    <div className={`rb-thinking ${className}`.trim()} role="status" aria-live="polite">
+      <span>{label}</span>
+      <ThinkingDots />
+    </div>
+  );
+}
+
+function ThinkingBubble({ bubbleRef }) {
+  return (
+    <div ref={bubbleRef} className="rb-bubble rb-bubble--ai rb-thinking rb-thinking--bubble" role="status" aria-live="polite">
+      <span>Thinking</span>
+      <ThinkingDots />
+    </div>
+  );
+}
+
 function ChatTurn({ turn }) {
   const questions = Array.isArray(turn.questions) ? turn.questions.filter(Boolean) : [];
   if (turn.role === 'assistant' && questions.length) {
@@ -154,6 +182,12 @@ export default function ResumeBuilderApp() {
   const [completed, setCompleted] = useState([]);
   const [copied, setCopied] = useState('');
   const fileRef = useRef(null);
+  const thinkingRef = useRef(null);
+
+  useEffect(() => {
+    if (!busy) return;
+    thinkingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [busy, history.length, step]);
 
   const currentRole = roles[roleIndex] || null;
 
@@ -655,8 +689,13 @@ export default function ResumeBuilderApp() {
                           bullet points.
                         </p>
                         <button className="rb-btn rb-btn--brand" type="submit" disabled={Boolean(busy)}>
-                          {busy ? 'Reading work experience…' : 'Rewrite my experience'}
+                          {busy ? 'Reading work experience...' : 'Rewrite my experience'}
                         </button>
+                        {busy === 'extract' || busy === 'parse' ? (
+                          <div ref={thinkingRef}>
+                            <ThinkingStatus className="rb-thinking--inline" />
+                          </div>
+                        ) : null}
                       </form>
                     ) : null}
 
@@ -700,7 +739,11 @@ export default function ResumeBuilderApp() {
                             onChange={(event) => submitFile(event.target.files?.[0])}
                           />
                         </div>
-                        {busy ? <p className="rb-muted">Reading work experience…</p> : null}
+                        {busy ? (
+                          <div ref={thinkingRef}>
+                            <ThinkingStatus className="rb-thinking--inline" />
+                          </div>
+                        ) : null}
                       </div>
                     ) : null}
 
@@ -927,7 +970,14 @@ export default function ResumeBuilderApp() {
                       {history.map((turn, index) => (
                         <ChatTurn key={`${turn.role}-${index}`} turn={turn} />
                       ))}
+                      {busy === 'interview' ? <ThinkingBubble bubbleRef={thinkingRef} /> : null}
                     </div>
+                    {busy === 'generate' ? (
+                      <div ref={thinkingRef} className="rb-generate-wait">
+                        <p className="rb-label">Writing your Work Experience bullets</p>
+                        <ThinkingStatus />
+                      </div>
+                    ) : null}
                     <form onSubmit={sendAnswer}>
                       <textarea
                         className="rb-textarea"
@@ -944,13 +994,14 @@ export default function ResumeBuilderApp() {
                       />
                       <div className="rb-row" style={{ marginTop: 10 }}>
                         <button className="rb-btn rb-btn--brand" type="submit" disabled={Boolean(busy) || !draftAnswer.trim()}>
-                          {busy === 'interview' ? 'Asking…' : 'Send answer'}
+                          {busy === 'interview' ? 'Asking...' : 'Send answer'}
                         </button>
                         {readyToGenerate ? (
                           <button className="rb-btn rb-btn--ghost" type="button" onClick={() => generateBullets()} disabled={Boolean(busy)}>
-                            {busy === 'generate' ? 'Writing…' : 'Generate 4 bullets'}
+                            {busy === 'generate' ? 'Writing...' : 'Generate 4 bullets'}
                           </button>
                         ) : null}
+                        {busy === 'generate' ? <ThinkingStatus className="rb-thinking--inline" /> : null}
                       </div>
                     </form>
                   </div>
@@ -960,6 +1011,11 @@ export default function ResumeBuilderApp() {
                   <div>
                     <p className="rb-progress">{roleProgressLabel(currentRole, roleIndex, roles.length)}</p>
                     <h2>4. Edit Work Experience bullets for a 1-line Google Docs fit</h2>
+                    {busy === 'revise' ? (
+                      <div ref={thinkingRef} className="rb-generate-wait">
+                        <ThinkingStatus />
+                      </div>
+                    ) : null}
                     {(currentRole.rewrittenBullets || []).map((bullet, index) => {
                       const width = measureClientWidth(bullet);
                       const fits = clientFits(bullet);
@@ -994,11 +1050,16 @@ export default function ResumeBuilderApp() {
                               Copy bullet
                             </button>
                             <button type="button" className="rb-btn rb-btn--ghost rb-btn--small" onClick={() => tightenOne(index)} disabled={Boolean(busy)}>
-                              Tighten
+                              {busy === `tighten-${index}` ? 'Tightening...' : 'Tighten'}
                             </button>
                             <button type="button" className="rb-btn rb-btn--ghost rb-btn--small" onClick={() => regenerateOne(index)} disabled={Boolean(busy)}>
-                              Regenerate
+                              {busy === `regen-${index}` ? 'Regenerating...' : 'Regenerate'}
                             </button>
+                            {busy === `tighten-${index}` || busy === `regen-${index}` ? (
+                              <div ref={thinkingRef}>
+                                <ThinkingStatus className="rb-thinking--inline" />
+                              </div>
+                            ) : null}
                           </div>
                         </div>
                       );
@@ -1029,6 +1090,7 @@ export default function ResumeBuilderApp() {
                         >
                           {busy === 'revise' ? 'Updating...' : 'Update bullets'}
                         </button>
+                        {busy === 'revise' ? <ThinkingStatus className="rb-thinking--inline" /> : null}
                       </div>
                     </form>
                     <div className="rb-row">
