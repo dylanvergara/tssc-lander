@@ -441,8 +441,22 @@ export default function ResumeBuilderApp() {
     return data.bullets || bullets;
   }
 
+  function backToInterview() {
+    setError('');
+    setEditingBullets(false);
+    setStep('interview');
+  }
+
+  function backToBullets() {
+    if (!(currentRole?.rewrittenBullets || []).length) return;
+    setError('');
+    setStep('edit');
+  }
+
   async function generateBullets() {
-    if (!currentRole || !readyToGenerate) return;
+    if (!currentRole) return;
+    const hasBullets = (currentRole.rewrittenBullets || []).length > 0;
+    if (!readyToGenerate && !hasBullets) return;
     setBusy('generate');
     setError('');
     const { ok, status, data } = await api('/api/resume-builder/generate', {
@@ -995,9 +1009,14 @@ export default function ResumeBuilderApp() {
                         <button className="rb-btn rb-btn--brand" type="submit" disabled={Boolean(busy) || !draftAnswer.trim()}>
                           {busy === 'interview' ? 'Asking...' : 'Send answer'}
                         </button>
-                        {readyToGenerate ? (
+                        {readyToGenerate || (currentRole.rewrittenBullets || []).length ? (
                           <button className="rb-btn rb-btn--ghost" type="button" onClick={() => generateBullets()} disabled={Boolean(busy)}>
                             {busy === 'generate' ? 'Writing...' : 'Generate 4 bullets'}
+                          </button>
+                        ) : null}
+                        {(currentRole.rewrittenBullets || []).length ? (
+                          <button className="rb-btn rb-btn--ghost" type="button" onClick={backToBullets} disabled={Boolean(busy)}>
+                            Back to bullets
                           </button>
                         ) : null}
                         {busy === 'generate' ? <ThinkingStatus className="rb-thinking--inline" /> : null}
@@ -1045,6 +1064,14 @@ export default function ResumeBuilderApp() {
                         onClick={() => setEditingBullets((value) => !value)}
                       >
                         {editingBullets ? 'Hide manual edits' : 'Edit manually'}
+                      </button>
+                      <button
+                        type="button"
+                        className="rb-btn rb-btn--ghost"
+                        onClick={backToInterview}
+                        disabled={Boolean(busy)}
+                      >
+                        Back to interview
                       </button>
                     </div>
                     {editingBullets ? (
