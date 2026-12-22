@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 
-// 90 image slots — 10 pages of 9
+// 90 image slots: 10 pages of 9
 const PROOF_IMAGES = Array.from({ length: 90 }, (_, i) => ({
   id: i + 1,
   src: `/images/proof/proof-${String(i + 1).padStart(2, '0')}.jpg`,

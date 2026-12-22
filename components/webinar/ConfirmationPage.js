@@ -100,11 +100,11 @@ export default function ConfirmationPage({ webinar }) {
               <a href={xShareUrl(webinar)} target="_blank" rel="noopener noreferrer">
                 X<span className="wb-sr"> (opens in a new tab)</span>
               </a>
-              <span aria-hidden="true"> · </span>
+              <span aria-hidden="true"> | </span>
               <a href={linkedInShareUrl(webinar)} target="_blank" rel="noopener noreferrer">
                 LinkedIn<span className="wb-sr"> (opens in a new tab)</span>
               </a>
-              <span aria-hidden="true"> · </span>
+              <span aria-hidden="true"> | </span>
               <CopyLinkButton url={shareUrl} className="wb-shareline__btn" />
             </p>
           </div>

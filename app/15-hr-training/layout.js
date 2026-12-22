@@ -1,6 +1,6 @@
 export const metadata = {
   title: '15 Hour Free Training | The Serial Sales Community',
-  description: 'How to land a 1099 inbound WFH sales job — the definitive free training on landing a quality remote appointment setting or closing job. 100% free.',
+  description: 'How to land a 1099 inbound WFH sales job: the definitive free training on landing a quality remote appointment setting or closing job. 100% free.',
   openGraph: {
     title: '15 Hour Free Training: How to Land a 1099 Inbound WFH Sales Job',
     description: 'Based on thousands of datapoints across hundreds of paying clients, stuffed into 43 sections. 100% free, unsubscribe anytime.',

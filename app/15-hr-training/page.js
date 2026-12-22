@@ -17,7 +17,7 @@ export default function FifteenHourTrainingPage() {
       document.body.appendChild(attr);
     }
 
-    // Beehiiv subscribe form — mount the loader inside our container so the
+    // Beehiiv subscribe form: mount the loader inside our container so the
     // form iframe renders exactly where we want it (bottom of the page).
     const container = formRef.current;
     if (container && !container.querySelector('script[data-beehiiv-form]')) {
@@ -45,10 +45,10 @@ export default function FifteenHourTrainingPage() {
           <p className="lm15__meta">7 modules, 43 sections, ~15 hours of content</p>
         </header>
 
-        {/* Middle image slot — swap /public/images/15-hr-training.png with your graphic (same filename, no code change needed) */}
+        {/* Middle image slot: swap /public/images/15-hr-training.png with your graphic (same filename, no code change needed) */}
         <div className="lm15__media">
           <div className="vsl-glow lm15__media-frame">
-            <img src="/images/15-hr-training-cover.jpg?v=2" alt="The 15 Hour Free Training — Parts 1 and 2 curriculum" className="lm15__img" />
+            <img src="/images/15-hr-training-cover.jpg?v=2" alt="The 15 Hour Free Training: Parts 1 and 2 curriculum" className="lm15__img" />
           </div>
         </div>
 

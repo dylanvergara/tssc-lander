@@ -684,7 +684,7 @@ export default function SalesAscensionPage() {
           </div>
           <div className="sa-coach__body">
             <h3 className="sa-coach__name">Chris Cha</h3>
-            <span className="sa-coach__role">Head of Client Success · Lead Sales Coach</span>
+            <span className="sa-coach__role">Head of Client Success | Lead Sales Coach</span>
             <div className="sa-coach__bio">
             <p>
               Chris spent three years in South Korea as a missionary, Bible teacher, and youth
@@ -712,7 +712,7 @@ export default function SalesAscensionPage() {
           </div>
           <div className="sa-coach__body">
             <h3 className="sa-coach__name">Dylan Vergara</h3>
-            <span className="sa-coach__role">Founder · Operations &amp; Infrastructure Lead</span>
+            <span className="sa-coach__role">Founder | Operations &amp; Infrastructure Lead</span>
             <div className="sa-coach__bio">
             <p>
               Dylan left a high-paying roofing sales job in 2022 for remote closing, recreated a

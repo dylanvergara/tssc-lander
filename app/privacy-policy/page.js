@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 export const metadata = {
-  title: 'Privacy Policy — The Serial Sales Community',
+  title: 'Privacy Policy | The Serial Sales Community',
   description: 'Privacy Policy for The Serial Sales Community.',
 };
 
@@ -19,7 +19,7 @@ export default function PrivacyPolicy() {
           <div className="legal-header">
             <p className="legal-meta">The Serial Sales Community</p>
             <h1 className="legal-title">Privacy Policy</h1>
-            <p className="legal-meta">Effective Date: May 22, 2026 &nbsp;·&nbsp; Last Updated: October 6, 2026</p>
+            <p className="legal-meta">Effective Date: May 22, 2026 &nbsp;|&nbsp; Last Updated: October 6, 2026</p>
           </div>
 
           <h2>1. Introduction</h2>
@@ -148,7 +148,7 @@ export default function PrivacyPolicy() {
         <p>© {new Date().getFullYear()} Serial Sales LLC. All rights reserved.</p>
         <div className="legal-footer__links">
           <Link href="/terms-and-conditions">Terms &amp; Conditions</Link>
-          <span>·</span>
+          <span>|</span>
           <a href="mailto:dylan@serialsales.co">Contact</a>
         </div>
       </footer>

@@ -195,7 +195,7 @@ export default function ResumeBuilderApp() {
     setError('');
     const { ok, status, data } = await api('/api/resume-builder/parse', {
       method: 'POST',
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, title: pasteTitle.trim() }),
     });
     setBusy('');
     if (handleUnauthorized(status)) return;
@@ -576,15 +576,15 @@ export default function ResumeBuilderApp() {
                           className="rb-textarea"
                           value={paste}
                           onChange={(event) => setPaste(event.target.value)}
-                          placeholder="Paste your past jobs (or your full resume — we only extract and rewrite your Work Experience bullet points)."
+                          placeholder="Paste your past jobs or your full resume. We only extract and rewrite your Work Experience bullet points."
                         />
                         <VoiceMemoButton value={paste} onChange={setPaste} disabled={Boolean(busy)} />
                         <p className="rb-hint">
-                          Paste your past jobs (or your full resume — we only extract and rewrite your Work Experience
-                          bullet points).
+                          Paste your past jobs or your full resume. We only extract and rewrite your Work Experience
+                          bullet points.
                         </p>
                         <button className="rb-btn rb-btn--brand" type="submit" disabled={Boolean(busy)}>
-                          {busy ? 'Reading work experience…' : 'Find past jobs'}
+                          {busy ? 'Reading work experience…' : 'Rewrite my experience'}
                         </button>
                       </form>
                     ) : null}
@@ -915,7 +915,7 @@ export default function ResumeBuilderApp() {
                               {fits ? 'Fits 1 line' : 'Over 1 line'}
                             </span>
                             <span className="rb-muted">
-                              {bullet.length} chars · {Math.round(width)}px / {WIDTH_LIMIT}px
+                              {bullet.length} chars | {Math.round(width)}px / {WIDTH_LIMIT}px
                             </span>
                           </div>
                           <textarea
@@ -924,7 +924,7 @@ export default function ResumeBuilderApp() {
                             value={bullet}
                             onChange={(event) => {
                               const next = [...currentRole.rewrittenBullets];
-                              next[index] = event.target.value.replace(/[\u2014\u2013]/g, '-');
+                              next[index] = event.target.value.replace(/\u00B7/g, '|').replace(/[\u2014\u2013]/g, '-');
                               updateRole(currentRole.id, { rewrittenBullets: next });
                             }}
                           />

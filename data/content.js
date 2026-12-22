@@ -1,5 +1,5 @@
 /**
- * TSSC CONTENT — edit this file to update all page content
+ * TSSC CONTENT: edit this file to update all page content
  */
 export const siteData = {
 

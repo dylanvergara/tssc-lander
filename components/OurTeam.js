@@ -23,7 +23,7 @@ export default function OurTeam() {
             We&apos;re a small, tight-knit team.
           </h2>
 
-          {/* Fan layout — card 1 (Dylan) on top, z-index descends */}
+          {/* Fan layout: card 1 (Dylan) on top, z-index descends */}
           <div className="team-fan">
             {TEAM.map((member, idx) => (
               <div

@@ -1,8 +1,8 @@
 import { XAI_API_KEY_MISSING, grokConfigured, grokJson } from '../../../../lib/resume-builder/grok.js';
 import { clip, json, limitRequest, readJson, requireConfigured, requireOrigin, requireSession } from '../../../../lib/resume-builder/http.js';
 import { RESUME_BUILDER_LIMITS } from '../../../../lib/resume-builder/limits.js';
+import { buildParseUserMessage, resolveParsedRoles } from '../../../../lib/resume-builder/parse-experience.js';
 import { PARSE_SCHEMA, PARSE_SYSTEM } from '../../../../lib/resume-builder/prompts.js';
-import { newRoleId, normalizeRoles } from '../../../../lib/resume-builder/roles.js';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -23,6 +23,7 @@ export async function POST(request) {
   const parsed = await readJson(request);
   if (parsed.error) return parsed.error;
   const text = clip(parsed.body.text, RESUME_BUILDER_LIMITS.maxResumeChars);
+  const titleHint = clip(parsed.body.title, RESUME_BUILDER_LIMITS.maxTitleChars);
   if (text.length < 40) {
     return json(400, { error: 'That text is too short to find past work experience.' });
   }
@@ -30,16 +31,15 @@ export async function POST(request) {
   try {
     const result = await grokJson({
       system: PARSE_SYSTEM,
-      user: text,
+      user: buildParseUserMessage(text, titleHint),
       schemaName: 'resume_roles',
       schema: PARSE_SCHEMA,
     });
-    const roles = normalizeRoles(
-      (result.roles || []).map((role) => ({
-        ...role,
-        id: newRoleId(),
-      })),
-    );
+    const roles = resolveParsedRoles({
+      grokRoles: result.roles,
+      text,
+      titleHint,
+    });
     if (!roles.length) {
       return json(422, { error: 'No past jobs were found. Paste work experience, add a job, or start from scratch.' });
     }
