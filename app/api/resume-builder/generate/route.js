@@ -45,10 +45,13 @@ export async function POST(request) {
       bullets,
       feedback,
     });
-    const bulletsWithPeriods = tightened.map((item) => ({
-      ...item,
-      text: ensureFittedPeriod(item.text),
-    }));
+    const bulletsWithPeriods = tightened.map((item) => {
+      const text = ensureFittedPeriod(item.text);
+      return {
+        ...item,
+        text,
+      };
+    });
     return json(200, {
       bullets: bulletsWithPeriods.map((item) => item.text),
       meta: bulletsWithPeriods,

@@ -41,7 +41,7 @@ export async function POST(request) {
       temperature: 0.4,
       maxTokens: GROK_MAX_TOKENS.regenerate,
     });
-    const tightened = await tightenBullets([result.bullet || current], { allowModel: false });
+    const tightened = await tightenBullets([result.bullet || current], { allowModel: true });
     return json(200, { bullet: tightened[0].text, meta: tightened[0] });
   } catch (error) {
     console.error('[resume-builder] regenerate failed', error);
