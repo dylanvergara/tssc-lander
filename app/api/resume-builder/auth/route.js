@@ -3,6 +3,7 @@ import { json, limitRequest, readJson, requireOrigin } from '../../../../lib/res
 import { RESUME_BUILDER_LIMITS } from '../../../../lib/resume-builder/limits.js';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export async function POST(request) {
   const originError = requireOrigin(request);

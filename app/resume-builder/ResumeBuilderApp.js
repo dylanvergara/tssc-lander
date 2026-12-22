@@ -5,6 +5,7 @@ import VoiceMemoButton from './VoiceMemo';
 
 const WIDTH_LIMIT = 555;
 const CHAR_BUDGET = 95;
+const CLIENT_FETCH_TIMEOUT_MS = 70 * 1000;
 
 function measureClientWidth(text) {
   if (typeof document === 'undefined') return 0;
@@ -20,16 +21,29 @@ function clientFits(text) {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(path, {
-    credentials: 'include',
-    ...options,
-    headers: {
-      ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
-      ...(options.headers || {}),
-    },
-  });
-  const data = await response.json().catch(() => ({}));
-  return { ok: response.ok, status: response.status, data };
+  const { timeoutMs = CLIENT_FETCH_TIMEOUT_MS, headers, ...rest } = options;
+  try {
+    const response = await fetch(path, {
+      credentials: 'include',
+      ...rest,
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: {
+        ...(rest.body && !(rest.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+        ...(headers || {}),
+      },
+    });
+    const data = await response.json().catch(() => ({}));
+    return { ok: response.ok, status: response.status, data };
+  } catch (error) {
+    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+    return {
+      ok: false,
+      status: timedOut ? 504 : 0,
+      data: {
+        error: timedOut ? 'That request took too long. Try again.' : 'Could not reach the server. Try again.',
+      },
+    };
+  }
 }
 
 function copyText(value) {
@@ -79,6 +93,25 @@ function emptyScratchRole() {
     context: '',
     startedFromScratch: true,
   };
+}
+
+function ChatTurn({ turn }) {
+  const questions = Array.isArray(turn.questions) ? turn.questions.filter(Boolean) : [];
+  if (turn.role === 'assistant' && questions.length) {
+    return (
+      <div className="rb-bubble rb-bubble--ai">
+        {turn.lead ? <p className="rb-bubble__lead">{turn.lead}</p> : null}
+        <ol className={turn.lead ? 'rb-questions' : 'rb-questions rb-questions--solo'}>
+          {questions.map((question, index) => (
+            <li key={`${index}-${question}`}>
+              {index + 1}. {question}
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  }
+  return <div className={`rb-bubble rb-bubble--${turn.role === 'assistant' ? 'ai' : 'user'}`}>{turn.content}</div>;
 }
 
 function RoleTypeToggle({ value, onChange }) {
@@ -300,9 +333,10 @@ export default function ResumeBuilderApp() {
       setError(data.error || 'Could not start the interview.');
       return false;
     }
-    const questions = (data.questions || []).map((item, index) => `${index + 1}. ${item}`).join('\n');
-    const message = [data.message, questions].filter(Boolean).join('\n\n');
-    setHistory([...nextHistory, { role: 'assistant', content: message }]);
+    const questions = (Array.isArray(data.questions) ? data.questions : []).map((item) => String(item || '').trim()).filter(Boolean);
+    const lead = String(data.message || '').trim();
+    const content = [lead, questions.map((item, index) => `${index + 1}. ${item}`).join('\n')].filter(Boolean).join('\n\n');
+    setHistory([...nextHistory, { role: 'assistant', content, lead, questions }]);
     setReadyToGenerate(Boolean(data.readyToGenerate));
     return true;
   }
@@ -334,13 +368,13 @@ export default function ResumeBuilderApp() {
     return data.bullets || bullets;
   }
 
-  async function generateBullets(skipInterview) {
-    if (!currentRole) return;
+  async function generateBullets() {
+    if (!currentRole || !readyToGenerate) return;
     setBusy('generate');
     setError('');
     const { ok, status, data } = await api('/api/resume-builder/generate', {
       method: 'POST',
-      body: JSON.stringify({ role: currentRole, history, skipInterview }),
+      body: JSON.stringify({ role: currentRole, history }),
     });
     if (handleUnauthorized(status)) {
       setBusy('');
@@ -822,12 +856,12 @@ export default function ResumeBuilderApp() {
                     <h2>3. Fill in the missing details</h2>
                     <p className="rb-muted">
                       {currentRole.startedFromScratch || !(currentRole.originalBullets || []).length
-                        ? 'This job started with little or no existing copy. Answer the discovery questions with honest details. Do not guess fake precision.'
+                        ? 'This job started with little or no existing copy. Answer with honest details. Exact numbers are optional: an estimate or a range is totally fine.'
                         : currentRole.roleType === 'sales'
-                          ? 'Sales roles: ranking, quota or KPI attainment, and results vs team or industry norms.'
+                          ? 'Sales roles: ranking, quota or KPI attainment, and results vs team or industry norms. Estimates and ranges are totally fine.'
                           : currentRole.roleType === 'non-sales'
-                            ? 'Non-sales roles: unique value, team results, time or money saved, volume, and recognition.'
-                            : 'Share honest responsibilities, volume, and results. Do not guess fake precision.'}
+                            ? 'Non-sales roles: unique value, team results, time or money saved, volume, and recognition. Estimates and ranges are totally fine.'
+                            : 'Share honest responsibilities, volume, and results. Estimates and ranges are totally fine.'}
                     </p>
                     <label className="rb-label" htmlFor="rb-interview-title">
                       Job Position Title
@@ -854,9 +888,7 @@ export default function ResumeBuilderApp() {
                     ) : null}
                     <div className="rb-chat">
                       {history.map((turn, index) => (
-                        <div key={`${turn.role}-${index}`} className={`rb-bubble rb-bubble--${turn.role === 'assistant' ? 'ai' : 'user'}`}>
-                          {turn.content}
-                        </div>
+                        <ChatTurn key={`${turn.role}-${index}`} turn={turn} />
                       ))}
                     </div>
                     <form onSubmit={sendAnswer}>
@@ -865,7 +897,7 @@ export default function ResumeBuilderApp() {
                         style={{ minHeight: 90 }}
                         value={draftAnswer}
                         onChange={(event) => setDraftAnswer(event.target.value)}
-                        placeholder="Answer with honest numbers or ranges. Do not guess fake precision."
+                        placeholder="Answer with honest numbers, estimates, or ranges."
                       />
                       <VoiceMemoButton
                         key={`chat-voice-${history.length}`}
@@ -877,17 +909,9 @@ export default function ResumeBuilderApp() {
                         <button className="rb-btn rb-btn--brand" type="submit" disabled={Boolean(busy) || !draftAnswer.trim()}>
                           {busy === 'interview' ? 'Asking…' : 'Send answer'}
                         </button>
-                        <button
-                          className="rb-btn rb-btn--ghost"
-                          type="button"
-                          onClick={() => generateBullets(true)}
-                          disabled={Boolean(busy)}
-                        >
-                          Skip & Generate 4 Bullets Now
-                        </button>
                         {readyToGenerate ? (
-                          <button className="rb-btn rb-btn--ghost" type="button" onClick={() => generateBullets(false)} disabled={Boolean(busy)}>
-                            Generate 4 bullets
+                          <button className="rb-btn rb-btn--ghost" type="button" onClick={() => generateBullets()} disabled={Boolean(busy)}>
+                            {busy === 'generate' ? 'Writing…' : 'Generate 4 bullets'}
                           </button>
                         ) : null}
                       </div>

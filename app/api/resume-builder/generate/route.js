@@ -1,4 +1,4 @@
-import { XAI_API_KEY_MISSING, grokConfigured, grokJson } from '../../../../lib/resume-builder/grok.js';
+import { GROK_MAX_TOKENS, XAI_API_KEY_MISSING, grokConfigured, grokJson } from '../../../../lib/resume-builder/grok.js';
 import { json, limitRequest, readJson, requireConfigured, requireOrigin, requireSession } from '../../../../lib/resume-builder/http.js';
 import { BULLETS_SCHEMA, GENERATE_SYSTEM } from '../../../../lib/resume-builder/prompts.js';
 import { normalizeHistory, normalizeRole } from '../../../../lib/resume-builder/roles.js';
@@ -32,13 +32,13 @@ export async function POST(request) {
       user: JSON.stringify({
         role,
         history,
-        skipInterview: Boolean(parsed.body.skipInterview),
       }),
       schemaName: 'resume_bullets',
       schema: BULLETS_SCHEMA,
       temperature: 0.3,
+      maxTokens: GROK_MAX_TOKENS.generate,
     });
-    const tightened = await tightenFour(result.bullets);
+    const tightened = await tightenFour(result.bullets, { allowModel: false });
     return json(200, {
       bullets: tightened.map((item) => item.text),
       meta: tightened,
