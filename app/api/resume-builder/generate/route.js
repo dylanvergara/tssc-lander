@@ -1,6 +1,7 @@
 import { GROK_MAX_TOKENS, XAI_API_KEY_MISSING, grokConfigured, grokJson } from '../../../../lib/resume-builder/grok.js';
 import { json, limitRequest, readJson, requireConfigured, requireOrigin, requireSession } from '../../../../lib/resume-builder/http.js';
-import { BULLETS_SCHEMA, GENERATE_SYSTEM } from '../../../../lib/resume-builder/prompts.js';
+import { BULLETS_SCHEMA, GENERATE_SYSTEM, REVISE_SYSTEM } from '../../../../lib/resume-builder/prompts.js';
+import { buildRevisionUserPayload, readCurrentBullets, readRevisionFeedback } from '../../../../lib/resume-builder/revise.js';
 import { normalizeHistory, normalizeRole } from '../../../../lib/resume-builder/roles.js';
 import { tightenFour } from '../../../../lib/resume-builder/tighten.js';
 
@@ -25,17 +26,31 @@ export async function POST(request) {
   const role = normalizeRole(parsed.body.role);
   if (!role) return json(400, { error: 'A valid role is required.' });
   const history = normalizeHistory(parsed.body.history);
+  const feedback = readRevisionFeedback(parsed.body.feedback);
+  const revising = Boolean(feedback);
+
+  if (revising) {
+    const bullets = readCurrentBullets(parsed.body.bullets);
+    if (bullets.length !== 4) {
+      return json(400, { error: 'The current 4 bullets are required to apply feedback.' });
+    }
+  }
 
   try {
+    const bullets = revising ? readCurrentBullets(parsed.body.bullets) : [];
     const result = await grokJson({
-      system: GENERATE_SYSTEM,
-      user: JSON.stringify({
-        role,
-        history,
-      }),
+      system: revising ? REVISE_SYSTEM : GENERATE_SYSTEM,
+      user: JSON.stringify(
+        revising
+          ? buildRevisionUserPayload({ role, history, bullets, feedback })
+          : {
+              role,
+              history,
+            },
+      ),
       schemaName: 'resume_bullets',
       schema: BULLETS_SCHEMA,
-      temperature: 0.3,
+      temperature: revising ? 0.2 : 0.3,
       maxTokens: GROK_MAX_TOKENS.generate,
     });
     const tightened = await tightenFour(result.bullets, { allowModel: false });
@@ -45,6 +60,8 @@ export async function POST(request) {
     });
   } catch (error) {
     console.error('[resume-builder] generate failed', error);
-    return json(error.status || 502, { error: error.message || 'Could not generate bullets.' });
+    return json(error.status || 502, {
+      error: error.message || (revising ? 'Could not update the bullets.' : 'Could not generate bullets.'),
+    });
   }
 }
