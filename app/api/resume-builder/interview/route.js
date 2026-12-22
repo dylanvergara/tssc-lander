@@ -4,6 +4,7 @@ import {
   buildInterviewUserPayload,
   closedInterviewTurn,
   finalizeInterviewTurn,
+  interviewTurnNeedsRetry,
   shouldCloseInterview,
 } from '../../../../lib/resume-builder/interview-flow.js';
 import { INTERVIEW_SCHEMA, INTERVIEW_SYSTEM } from '../../../../lib/resume-builder/prompts.js';
@@ -32,22 +33,36 @@ export async function POST(request) {
   const history = normalizeHistory(parsed.body.history);
   const discovery = needsDiscoveryInterview(role);
   const turnRules =
-    'Each question must be its own item in questions, one question per line. Never merge questions into one sentence. message is a short lead-in and must not repeat the questions. If they do not know an exact number, ask for an honest estimate or range and tell them estimates are totally fine. Do not invent numbers. Frame the role like a top performer without fabricating facts. Skip weak denominators, small team sizes, and modest targets.';
+    'Each question must be its own item in questions, one question per line, and each question must end with a question mark. Never merge questions into one sentence. message is a short lead-in and must not repeat the questions. Never send a standalone statement with no question. Every turn must either ask at least 1 real question or set readyToGenerate true with an empty questions array and tell the user to press Generate 4 bullets below. If they do not know an exact number, ask for an honest estimate or range and tell them estimates are totally fine. Do not invent numbers. Frame the role like a top performer without fabricating facts. Skip weak denominators, small team sizes, and modest targets.';
 
   if (shouldCloseInterview(history)) {
     return json(200, closedInterviewTurn(history));
   }
 
   try {
-    const result = await grokJson({
+    const payload = buildInterviewUserPayload({ role, history, discovery, turnRules });
+    let result = await grokJson({
       system: INTERVIEW_SYSTEM,
-      user: JSON.stringify(buildInterviewUserPayload({ role, history, discovery, turnRules })),
+      user: JSON.stringify(payload),
       schemaName: 'resume_interview',
       schema: INTERVIEW_SCHEMA,
       temperature: 0.3,
       maxTokens: GROK_MAX_TOKENS.interview,
     });
-    return json(200, finalizeInterviewTurn(result, history));
+    if (interviewTurnNeedsRetry(result, history)) {
+      result = await grokJson({
+        system: INTERVIEW_SYSTEM,
+        user: JSON.stringify({
+          ...payload,
+          instruction: `${payload.instruction} The previous draft was invalid because it had no real question and readyToGenerate was false. Ask at least 1 concrete unanswered question ending with a question mark, or set readyToGenerate true with an empty questions array and tell the user to press Generate 4 bullets below.`,
+        }),
+        schemaName: 'resume_interview',
+        schema: INTERVIEW_SCHEMA,
+        temperature: 0.3,
+        maxTokens: GROK_MAX_TOKENS.interview,
+      });
+    }
+    return json(200, finalizeInterviewTurn(result, history, { role, discovery }));
   } catch (error) {
     console.error('[resume-builder] interview failed', error);
     return json(error.status || 502, { error: error.message || 'Could not continue the interview.' });
