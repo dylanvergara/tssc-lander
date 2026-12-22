@@ -56,7 +56,7 @@ Env vars for the Vercel project:
 
 - `RESUME_BUILDER_PASSWORD`: required. Unset means the page and `/api/resume-builder/*` fail closed.
 - `RESUME_BUILDER_SESSION_SECRET`: optional cookie signing secret. Falls back to `RESUME_BUILDER_PASSWORD`.
-- `XAI_API_KEY`: required for Grok parse, interview, generate, tighten, and regenerate.
+- `XAI_API_KEY`: required for Grok parse, interview, generate, tighten, and regenerate. `xAPI_TSSC_Resume_Builder` is used when `XAI_API_KEY` is unset.
 - `XAI_MODEL`: optional. Defaults to `grok-4.7`.
 
 ## Wins Challenge
