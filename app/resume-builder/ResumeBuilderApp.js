@@ -106,6 +106,14 @@ function roleProgressLabel(role, roleIndex, total) {
   return `Role ${roleIndex + 1} of ${total}: ${title}${company ? ` at ${company}` : ''}`;
 }
 
+function historyForCurrentRole(history, roleId) {
+  const id = String(roleId || '').trim();
+  return (Array.isArray(history) ? history : []).filter((turn) => {
+    const turnRoleId = String(turn?.roleId || '').trim();
+    return !turnRoleId || !id || turnRoleId === id;
+  });
+}
+
 function emptyRole() {
   return {
     id: `manual-${Date.now()}`,
@@ -398,15 +406,24 @@ export default function ResumeBuilderApp() {
       setError('Add a Job Position Title for at least one role.');
       return;
     }
-    setRoles(cleaned);
+    setRoles(cleaned.map((role) => ({ ...role, interviewHistory: [], rewrittenBullets: [] })));
     setRoleIndex(0);
     setCompleted([]);
+    resetCurrentJobUi();
+    setStep('interview');
+    await askInterview(cleaned[0], []);
+  }
+
+  function resetCurrentJobUi() {
     setHistory([]);
     setReadyToGenerate(false);
     setDraftAnswer('');
     setBulletFeedback('');
-    setStep('interview');
-    await askInterview(cleaned[0], []);
+    setFeedbackInterim('');
+    setReviseNotice('');
+    setError('');
+    setEditingBullets(false);
+    setCopied('');
   }
 
   async function startInterview() {
@@ -418,11 +435,12 @@ export default function ResumeBuilderApp() {
   }
 
   async function askInterview(role, nextHistory) {
+    const scopedHistory = historyForCurrentRole(nextHistory, role?.id);
     setBusy('interview');
     setError('');
     const { ok, status, data } = await api('/api/resume-builder/interview', {
       method: 'POST',
-      body: JSON.stringify({ role, history: nextHistory }),
+      body: JSON.stringify({ role, roleId: role?.id, history: scopedHistory }),
     });
     setBusy('');
     if (handleUnauthorized(status)) return false;
@@ -435,8 +453,14 @@ export default function ResumeBuilderApp() {
       .filter(Boolean);
     const lead = String(data.message || '').trim();
     const content = [lead, questions.map((item, index) => `${index + 1}. ${item}`).join('\n')].filter(Boolean).join('\n\n');
-    setHistory([...nextHistory, { role: 'assistant', content, lead, questions }]);
+    const updatedHistory = [...scopedHistory, { role: 'assistant', content, lead, questions, roleId: role.id }];
+    setHistory(updatedHistory);
     setReadyToGenerate(Boolean(data.readyToGenerate));
+    setRoles((list) =>
+      list.map((item) =>
+        item.id === role.id ? { ...item, interviewHistory: updatedHistory, interviewReady: Boolean(data.readyToGenerate) } : item,
+      ),
+    );
     return true;
   }
 
@@ -444,8 +468,8 @@ export default function ResumeBuilderApp() {
     event.preventDefault();
     const answer = draftAnswer.trim();
     if (!answer || !currentRole) return;
-    const previousHistory = history;
-    const nextHistory = [...history, { role: 'user', content: answer }];
+    const previousHistory = historyForCurrentRole(history, currentRole.id);
+    const nextHistory = [...previousHistory, { role: 'user', content: answer, roleId: currentRole.id }];
     setHistory(nextHistory);
     setDraftAnswer('');
     const ok = await askInterview(currentRole, nextHistory);
@@ -470,6 +494,8 @@ export default function ResumeBuilderApp() {
   function backToInterview() {
     setError('');
     setEditingBullets(false);
+    setHistory(historyForCurrentRole(currentRole?.interviewHistory || history, currentRole?.id));
+    setReadyToGenerate(Boolean(currentRole?.interviewReady) || readyToGenerate);
     setStep('interview');
   }
 
@@ -487,7 +513,11 @@ export default function ResumeBuilderApp() {
     setError('');
     const { ok, status, data } = await api('/api/resume-builder/generate', {
       method: 'POST',
-      body: JSON.stringify({ role: currentRole, history }),
+      body: JSON.stringify({
+        role: currentRole,
+        roleId: currentRole.id,
+        history: historyForCurrentRole(history, currentRole.id),
+      }),
     });
     if (handleUnauthorized(status)) {
       setBusy('');
@@ -527,7 +557,8 @@ export default function ResumeBuilderApp() {
       method: 'POST',
       body: JSON.stringify({
         role: currentRole,
-        history,
+        roleId: currentRole.id,
+        history: historyForCurrentRole(history, currentRole.id),
         bullets: currentBullets,
         feedback,
       }),
@@ -571,9 +602,16 @@ export default function ResumeBuilderApp() {
   }
 
   async function saveRoleAndContinue() {
+    if (!currentRole) return;
+    const bullets = bulletStrings(currentRole.rewrittenBullets);
+    if (bullets.length !== 4) {
+      setError('Finish the 4 bullets for this job before moving on.');
+      return;
+    }
     const finished = {
       ...currentRole,
-      rewrittenBullets: currentRole.rewrittenBullets || [],
+      rewrittenBullets: bullets,
+      interviewHistory: historyForCurrentRole(history, currentRole.id),
     };
     const nextCompleted = [...completed.filter((role) => role.id !== finished.id), finished];
     setCompleted(nextCompleted);
@@ -582,14 +620,17 @@ export default function ResumeBuilderApp() {
       return;
     }
     const nextIndex = roleIndex + 1;
+    const nextRole = {
+      ...roles[nextIndex],
+      interviewHistory: [],
+      interviewReady: false,
+      rewrittenBullets: [],
+    };
+    setRoles((list) => list.map((role, index) => (index === nextIndex ? nextRole : role)));
     setRoleIndex(nextIndex);
-    setHistory([]);
-    setReadyToGenerate(false);
-    setDraftAnswer('');
-    setBulletFeedback('');
-    setEditingBullets(false);
+    resetCurrentJobUi();
     setStep('interview');
-    await askInterview(roles[nextIndex], []);
+    await askInterview(nextRole, []);
   }
 
   async function markCopied(label, value, html) {
@@ -923,7 +964,8 @@ export default function ResumeBuilderApp() {
                     <h2>2. Review past jobs</h2>
                     <p className="rb-muted">
                       Confirm each Job Position Title, toggle Auto / Sales / Non-Sales, remove a job, or add one that was
-                      missed. Only Work Experience bullets are rewritten.
+                      missed. Only Work Experience bullets are rewritten. We interview, write, review, and finalize one
+                      job at a time. Finish each job completely before the next interview starts.
                     </p>
                     <div style={{ height: 12 }} />
                     {roles.map((role) => (
@@ -1002,6 +1044,10 @@ export default function ResumeBuilderApp() {
                   <div>
                     <p className="rb-progress">{roleProgressLabel(currentRole, roleIndex, roles.length)}</p>
                     <h2>3. Fill in the missing details</h2>
+                    <p className="rb-muted">
+                      This conversation is only about this job. Answer thoroughly. We will finish this job, including the
+                      4 bullets and any revisions, before starting the next job.
+                    </p>
                     <p className="rb-muted">
                       {currentRole.startedFromScratch || !(currentRole.originalBullets || []).length
                         ? 'This job started with little or no existing copy. Answer with honest details. Exact numbers are optional: an estimate or a range is totally fine.'
@@ -1085,7 +1131,9 @@ export default function ResumeBuilderApp() {
                     <p className="rb-progress">{roleProgressLabel(currentRole, roleIndex, roles.length)}</p>
                     <h2>4. Copy your 1-line Work Experience bullets</h2>
                     <p className="rb-muted">
-                      These 4 bullets are ready to paste under this job in Google Docs. Copy them in one click.
+                      These 4 bullets are ready to paste under this job in Google Docs. Copy them in one click. Review and
+                      revise these 4 bullets until they are right. Save this job only after you are done. The next job
+                      gets its own full interview.
                     </p>
                     {busy === 'revise' ? (
                       <div ref={thinkingRef} className="rb-generate-wait">
@@ -1186,7 +1234,7 @@ export default function ResumeBuilderApp() {
                     </form>
                     <div className="rb-row">
                       <button type="button" className="rb-btn rb-btn--brand" onClick={saveRoleAndContinue} disabled={Boolean(busy)}>
-                        {roleIndex + 1 >= roles.length ? 'Finish' : 'Save and next role'}
+                        {roleIndex + 1 >= roles.length ? 'Finish this job' : 'Save this job and start the next interview'}
                       </button>
                     </div>
                   </div>

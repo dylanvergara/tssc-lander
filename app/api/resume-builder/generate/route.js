@@ -3,7 +3,7 @@ import { ensureFittedPeriod } from '../../../../lib/resume-builder/fit.js';
 import { produceFittedBullets } from '../../../../lib/resume-builder/generate.js';
 import { json, limitRequest, readJson, requireConfigured, requireOrigin, requireSession } from '../../../../lib/resume-builder/http.js';
 import { readCurrentBullets, readRevisionFeedback } from '../../../../lib/resume-builder/revise.js';
-import { normalizeHistory, normalizeRole } from '../../../../lib/resume-builder/roles.js';
+import { historyForRole, normalizeRole } from '../../../../lib/resume-builder/roles.js';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -25,7 +25,7 @@ export async function POST(request) {
   if (parsed.error) return parsed.error;
   const role = normalizeRole(parsed.body.role);
   if (!role) return json(400, { error: 'A valid role is required.' });
-  const history = normalizeHistory(parsed.body.history);
+  const history = historyForRole(parsed.body.history, role.id);
   const feedback = readRevisionFeedback(parsed.body.feedback);
   const revising = Boolean(feedback);
 
