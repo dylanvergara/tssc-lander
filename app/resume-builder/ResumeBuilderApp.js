@@ -59,12 +59,27 @@ function escapeHtml(value) {
     .replace(/"/g, '&quot;');
 }
 
+function cleanBulletCopyText(bullet) {
+  const text = typeof bullet === 'string'
+    ? bullet
+    : bullet && typeof bullet === 'object'
+      ? String(bullet.text || bullet.bullet || '')
+      : String(bullet || '');
+  return text.replace(/^[•●▪◦\-*]\s+/, '').replace(/\s+/g, ' ').trim();
+}
+
+function bulletCopyLines(bullets) {
+  return (Array.isArray(bullets) ? bullets : [])
+    .map((bullet) => cleanBulletCopyText(bullet))
+    .filter(Boolean);
+}
+
 function bulletsPlain(bullets) {
-  return (bullets || []).map((bullet) => `• ${bullet}`).join('\n');
+  return bulletCopyLines(bullets).map((bullet) => `• ${bullet}`).join('\n');
 }
 
 function bulletsHtml(bullets) {
-  return `<ul>${(bullets || []).map((bullet) => `<li>${escapeHtml(bullet)}</li>`).join('')}</ul>`;
+  return `<ul>${bulletCopyLines(bullets).map((bullet) => `<li>${escapeHtml(bullet)}</li>`).join('')}</ul>`;
 }
 
 async function copyRichText(plain, html) {
@@ -1272,7 +1287,7 @@ export default function ResumeBuilderApp() {
                     ) : null}
                     <div className="rb-bullet-block">
                       <ul>
-                        {(currentRole.rewrittenBullets || []).map((bullet, index) => (
+                        {bulletCopyLines(currentRole.rewrittenBullets).map((bullet, index) => (
                           <li key={`${currentRole.id}-${index}`}>{bullet}</li>
                         ))}
                       </ul>
@@ -1410,7 +1425,7 @@ export default function ResumeBuilderApp() {
                     <div className="rb-summary-role" key={role.id}>
                       <h3>{roleHeader(role)}</h3>
                       {(role.rewrittenBullets || []).map((bullet, index) => (
-                        <p key={`${role.id}-sum-${index}`}>• {bullet}</p>
+                        <p key={`${role.id}-sum-${index}`}>• {cleanBulletCopyText(bullet)}</p>
                       ))}
                       <button
                         type="button"

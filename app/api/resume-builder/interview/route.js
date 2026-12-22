@@ -9,6 +9,7 @@ import {
 } from '../../../../lib/resume-builder/interview-flow.js';
 import {
   discoveryHasSolidCoverage,
+  interviewHasEstimateGaps,
   interviewMode,
   isFillerCatchAllQuestion,
   normalizeInterviewSlots,
@@ -72,7 +73,7 @@ export async function POST(request) {
         system: INTERVIEW_SYSTEM,
         user: JSON.stringify({
           ...payload,
-          instruction: `${payload.instruction} The previous draft was invalid. Ask 1-3 concrete unanswered questions ending with a question mark, or set readyToGenerate true with an empty questions array and tell the user to press Generate 4 bullets below. On a pasted-bullets first turn, never ask generic day-to-day responsibilities. Read originalBullets and ask what mattered most plus targeted questions about weak bullets.`,
+          instruction: `${payload.instruction} The previous draft was invalid. Ask 1-3 concrete unanswered questions ending with a question mark, including one estimate pushback for any vague ranking, unbenchmarked volume or revenue, or newly revealed achievement that still lacks scope. Set readyToGenerate true only with an empty questions array and tell the user to press Generate 4 bullets below, and only if the material is benchmarked or the user said they have no further estimates. On a pasted-bullets first turn, never ask generic day-to-day responsibilities. Read originalBullets and ask what mattered most plus targeted questions about weak bullets.`,
         }),
         schemaName: 'resume_interview',
         schema: INTERVIEW_SCHEMA,
@@ -87,7 +88,7 @@ export async function POST(request) {
         user: JSON.stringify({
           ...payload,
           slots: turn.slots,
-          instruction: `${payload.instruction} The previous draft had no usable question and was not ready to generate. Ask 1-3 concrete unanswered questions that were not already asked, or set readyToGenerate true if all 4 slots have real substance, 4 distinct discovery accomplishments have enough detail, or the user said they have nothing else to add. Never invent a filler catch-all question.`,
+          instruction: `${payload.instruction} The previous draft had no usable question and was not ready to generate. Ask 1-3 concrete unanswered questions that were not already asked, including one estimate pushback for any vague ranking, unbenchmarked volume or revenue, or newly revealed achievement that still lacks scope. Set readyToGenerate true only if all 4 slots have real benchmarked substance, 4 distinct discovery accomplishments have enough detail, the user said they have nothing else to add, or the user said they have no further estimates. Never invent a filler catch-all question. Never re-ask something the user already said they cannot measure.`,
         }),
         schemaName: 'resume_interview',
         schema: INTERVIEW_SCHEMA,
@@ -97,7 +98,9 @@ export async function POST(request) {
       turn = finalizeInterviewTurn(result, history, { role, discovery, slots: turn.slots });
     }
     if (turn.needsRetry) {
-      const solid = discoveryHasSolidCoverage(history, turn.slots) || shouldCloseInterview(history);
+      const solid =
+        (discoveryHasSolidCoverage(history, turn.slots) && !interviewHasEstimateGaps(history)) ||
+        shouldCloseInterview(history);
       if (solid) {
         turn = closedInterviewTurn(history, turn.slots);
       } else {
