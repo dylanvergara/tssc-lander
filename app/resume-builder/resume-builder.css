@@ -323,16 +323,6 @@ body:has(.rb) {
   font-weight: 700;
 }
 
-.rb-thinking--banner {
-  display: flex;
-  width: fit-content;
-  margin: 0 0 14px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: rgba(182, 205, 222, 0.1);
-  border: 1px solid rgba(182, 205, 222, 0.22);
-}
-
 .rb-thinking--inline {
   margin-left: 4px;
 }

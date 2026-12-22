@@ -621,11 +621,6 @@ export default function ResumeBuilderApp() {
             </div>
 
             {error ? <p className="rb-error">{error}</p> : null}
-            {busy && busy !== 'login' ? (
-              <div ref={step === 'interview' || step === 'edit' ? undefined : thinkingRef}>
-                <ThinkingStatus className="rb-thinking--banner" />
-              </div>
-            ) : null}
 
             <div className="rb-grid">
               <section className="rb-card">
@@ -696,7 +691,11 @@ export default function ResumeBuilderApp() {
                         <button className="rb-btn rb-btn--brand" type="submit" disabled={Boolean(busy)}>
                           {busy ? 'Reading work experience...' : 'Rewrite my experience'}
                         </button>
-                        {busy === 'extract' || busy === 'parse' ? <ThinkingStatus className="rb-thinking--inline" /> : null}
+                        {busy === 'extract' || busy === 'parse' ? (
+                          <div ref={thinkingRef}>
+                            <ThinkingStatus className="rb-thinking--inline" />
+                          </div>
+                        ) : null}
                       </form>
                     ) : null}
 
@@ -740,7 +739,11 @@ export default function ResumeBuilderApp() {
                             onChange={(event) => submitFile(event.target.files?.[0])}
                           />
                         </div>
-                        {busy ? <ThinkingStatus className="rb-thinking--inline" /> : null}
+                        {busy ? (
+                          <div ref={thinkingRef}>
+                            <ThinkingStatus className="rb-thinking--inline" />
+                          </div>
+                        ) : null}
                       </div>
                     ) : null}
 
@@ -998,9 +1001,7 @@ export default function ResumeBuilderApp() {
                             {busy === 'generate' ? 'Writing...' : 'Generate 4 bullets'}
                           </button>
                         ) : null}
-                        {busy === 'interview' || busy === 'generate' ? (
-                          <ThinkingStatus className="rb-thinking--inline" />
-                        ) : null}
+                        {busy === 'generate' ? <ThinkingStatus className="rb-thinking--inline" /> : null}
                       </div>
                     </form>
                   </div>
@@ -1010,7 +1011,7 @@ export default function ResumeBuilderApp() {
                   <div>
                     <p className="rb-progress">{roleProgressLabel(currentRole, roleIndex, roles.length)}</p>
                     <h2>4. Edit Work Experience bullets for a 1-line Google Docs fit</h2>
-                    {busy === 'revise' || String(busy).startsWith('tighten-') || String(busy).startsWith('regen-') ? (
+                    {busy === 'revise' ? (
                       <div ref={thinkingRef} className="rb-generate-wait">
                         <ThinkingStatus />
                       </div>
@@ -1055,7 +1056,9 @@ export default function ResumeBuilderApp() {
                               {busy === `regen-${index}` ? 'Regenerating...' : 'Regenerate'}
                             </button>
                             {busy === `tighten-${index}` || busy === `regen-${index}` ? (
-                              <ThinkingStatus className="rb-thinking--inline" />
+                              <div ref={thinkingRef}>
+                                <ThinkingStatus className="rb-thinking--inline" />
+                              </div>
                             ) : null}
                           </div>
                         </div>
