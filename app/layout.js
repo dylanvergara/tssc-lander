@@ -27,6 +27,10 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
+        <meta
+          name="facebook-domain-verification"
+          content="pi8i8q1864g92q7bblwm5ymo7evusr"
+        />
         {/* Must stay first: strips subscriber ids / emails from the URL before GTM reads it. */}
         <script dangerouslySetInnerHTML={{ __html: EARLY_ID_SCRIPT }} />
         {/* Google Tag Manager */}
