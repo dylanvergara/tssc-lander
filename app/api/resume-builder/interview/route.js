@@ -58,6 +58,7 @@ export async function POST(request) {
       model: null,
       reasoningEffort: null,
       latencyMs: 0,
+      callLatencyMs: [],
       readyToGenerate: true,
     });
     return json(200, closed);
