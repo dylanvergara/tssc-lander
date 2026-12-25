@@ -15,10 +15,15 @@ export default function useEdgeHoverScroll(wrapRef, trackRef) {
     let raf = 0;
     let pressed = false;
 
+    const restoreSnap = () => {
+      delete track.dataset.edgeScroll;
+      track.style.scrollSnapType = track.dataset.snapHold === '1' ? 'none' : '';
+    };
+
     const stop = () => {
       dir = 0;
       intensity = 0;
-      track.style.scrollSnapType = '';
+      restoreSnap();
       if (raf) {
         cancelAnimationFrame(raf);
         raf = 0;
@@ -28,7 +33,7 @@ export default function useEdgeHoverScroll(wrapRef, trackRef) {
     const tick = () => {
       if (!dir || pressed || !fine.matches) {
         raf = 0;
-        track.style.scrollSnapType = '';
+        restoreSnap();
         return;
       }
       const max = track.scrollWidth - track.clientWidth;
@@ -36,10 +41,15 @@ export default function useEdgeHoverScroll(wrapRef, trackRef) {
         stop();
         return;
       }
+      const infinite = track.dataset.infinite === 'true';
       const speed = 2.4 + 16 * Math.min(1, Math.max(0, intensity));
-      const next = track.scrollLeft + dir * speed;
-      track.scrollLeft = Math.max(0, Math.min(max, next));
-      if ((dir < 0 && track.scrollLeft <= 0) || (dir > 0 && track.scrollLeft >= max - 1)) {
+      const before = track.scrollLeft;
+      const dest = before + dir * speed;
+      if (infinite) delete track.dataset.snapHold;
+      track.scrollLeft = infinite ? dest : Math.max(0, Math.min(max, dest));
+      const stuck = track.scrollLeft === before;
+      const hitEnd = (dir < 0 && track.scrollLeft <= 0) || (dir > 0 && track.scrollLeft >= max - 1);
+      if (stuck || (!infinite && hitEnd)) {
         stop();
         return;
       }
@@ -57,11 +67,13 @@ export default function useEdgeHoverScroll(wrapRef, trackRef) {
       if (x >= 0 && x < zone) {
         dir = -1;
         intensity = 1 - x / zone;
+        track.dataset.edgeScroll = '1';
         track.style.scrollSnapType = 'none';
         if (!raf) raf = requestAnimationFrame(tick);
       } else if (x > rect.width - zone && x <= rect.width) {
         dir = 1;
         intensity = (x - (rect.width - zone)) / zone;
+        track.dataset.edgeScroll = '1';
         track.style.scrollSnapType = 'none';
         if (!raf) raf = requestAnimationFrame(tick);
       } else {
