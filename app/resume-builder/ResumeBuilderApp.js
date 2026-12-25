@@ -16,9 +16,31 @@ function measureClientWidth(text) {
   return ctx.measureText(String(text || '')).width;
 }
 
+function timesNewRomanLoaded() {
+  if (typeof document === 'undefined') return false;
+  if (typeof timesNewRomanLoaded.cached === 'boolean') return timesNewRomanLoaded.cached;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    timesNewRomanLoaded.cached = false;
+    return false;
+  }
+  const sample = 'mmmmmmmmmmlliWWWW';
+  ctx.font = '72px monospace';
+  const baseline = ctx.measureText(sample).width;
+  ctx.font = '72px "Times New Roman", monospace';
+  timesNewRomanLoaded.cached = ctx.measureText(sample).width !== baseline;
+  return timesNewRomanLoaded.cached;
+}
+
 function clientFits(text) {
   const value = String(text || '').trim();
   return value.length > 0 && value.length <= CHAR_BUDGET && measureClientWidth(value) <= WIDTH_LIMIT;
+}
+
+function clientOverflowGate(text) {
+  if (!timesNewRomanLoaded()) return false;
+  return !clientFits(text);
 }
 
 async function api(path, options = {}) {
@@ -47,8 +69,30 @@ async function api(path, options = {}) {
   }
 }
 
-function copyText(value) {
-  return navigator.clipboard.writeText(value);
+function copyTextFallback(value) {
+  const textarea = document.createElement('textarea');
+  textarea.value = String(value || '');
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.left = '-9999px';
+  document.body.appendChild(textarea);
+  textarea.select();
+  const ok = document.execCommand('copy');
+  document.body.removeChild(textarea);
+  if (!ok) throw new Error('Copy failed');
+}
+
+async function copyText(value) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return;
+    } catch {
+      copyTextFallback(value);
+      return;
+    }
+  }
+  copyTextFallback(value);
 }
 
 function escapeHtml(value) {
@@ -463,7 +507,13 @@ export default function ResumeBuilderApp() {
       setError('Add a Job Position Title for at least one role.');
       return;
     }
-    setRoles(cleaned.map((role) => ({ ...role, interviewHistory: [], rewrittenBullets: [] })));
+    setRoles(cleaned.map((role) => ({
+      ...role,
+      interviewHistory: [],
+      rewrittenBullets: [],
+      interviewSlots: [],
+      feedbackHistory: [],
+    })));
     setRoleIndex(0);
     setCompleted([]);
     resetCurrentJobUi();
@@ -552,9 +602,9 @@ export default function ResumeBuilderApp() {
     }
   }
 
-  async function verifyAndTighten(bullets, role) {
-    const measured = bullets.map((text) => ({ text, fits: clientFits(text) }));
-    if (measured.every((item) => item.fits)) return { bullets, overflow: false };
+  async function verifyAndTighten(bullets, role, serverOverflow = false) {
+    const needsClientCheck = timesNewRomanLoaded() && bullets.some((text) => clientOverflowGate(text));
+    if (!serverOverflow && !needsClientCheck) return { bullets, overflow: false };
     const { ok, status, data } = await api('/api/resume-builder/tighten', {
       method: 'POST',
       body: JSON.stringify({
@@ -568,18 +618,15 @@ export default function ResumeBuilderApp() {
     if (handleUnauthorized(status)) return { bullets, overflow: true };
     if (!ok) return { bullets, overflow: true, error: data.error || 'Could not tighten that bullet.' };
     const next = data.bullets || bullets;
-    const overflow = Boolean(data.overflow) || next.some((text) => !clientFits(text));
-    return { bullets: next, overflow };
+    const overflow = Boolean(data.overflow) || (timesNewRomanLoaded() && next.some((text) => clientOverflowGate(text)));
+    return { bullets: next, overflow, meta: data.meta || [] };
   }
 
   function backToInterview() {
     setError('');
     setEditingBullets(false);
     setHistory(historyForCurrentRole(currentRole?.interviewHistory || history, currentRole?.id));
-    setReadyToGenerate(false);
-    setRoles((list) =>
-      list.map((role) => (role.id === currentRole?.id ? { ...role, interviewReady: false } : role)),
-    );
+    setReadyToGenerate(Boolean(currentRole?.interviewReady));
     setStep('interview');
   }
 
@@ -611,7 +658,7 @@ export default function ResumeBuilderApp() {
       setError(data.error || 'Could not generate bullets.');
       return;
     }
-    const fitted = await verifyAndTighten(bulletStrings(data.bullets), currentRole);
+    const fitted = await verifyAndTighten(bulletStrings(data.bullets), currentRole, Boolean(data.overflow));
     const tightened = bulletStrings(fitted.bullets);
     setBusy('');
     if (data.overflow || fitted.overflow) {
@@ -669,14 +716,14 @@ export default function ResumeBuilderApp() {
       setError('The updated bullets did not come back. Try again.');
       return;
     }
-    const fitted = await verifyAndTighten(revised, currentRole);
+    const fitted = await verifyAndTighten(revised, currentRole, Boolean(data.overflow));
     const tightened = bulletStrings(fitted.bullets);
     if (tightened.length !== 4) {
       setBusy('');
       setError('Could not update the bullets.');
       return;
     }
-    if (data.overflow || fitted.overflow) {
+    if (Boolean(data.overflow) || fitted.overflow) {
       setBusy('');
       setError('One or more bullets are still over 555px. Edit them or send a shorter correction.');
       return;
@@ -685,22 +732,22 @@ export default function ResumeBuilderApp() {
       (bullet, index) => bullet.replace(/[.]+$/, '') === currentBullets[index].replace(/[.]+$/, ''),
     );
     setBusy('');
+    if (unchanged) {
+      setError('The bullets did not change. Add a more specific correction and try again.');
+      return;
+    }
     setRoles((list) =>
       list.map((role, index) =>
         index === roleIndex
           ? {
               ...role,
               rewrittenBullets: tightened,
-              bulletMeta: data.meta || [],
+              bulletMeta: fitted.meta || data.meta || [],
               feedbackHistory: [...(role.feedbackHistory || []), feedback],
             }
           : role,
       ),
     );
-    if (unchanged) {
-      setError('The bullets did not change. Add a more specific correction and try again.');
-      return;
-    }
     setBulletFeedback('');
     setFeedbackInterim('');
     setReviseNotice('Bullets updated');
@@ -758,6 +805,8 @@ export default function ResumeBuilderApp() {
       interviewHistory: [],
       interviewReady: false,
       rewrittenBullets: [],
+      interviewSlots: [],
+      feedbackHistory: [],
     };
     setRoles((list) => list.map((role, index) => (index === nextIndex ? nextRole : role)));
     setRoleIndex(nextIndex);
@@ -1085,7 +1134,7 @@ export default function ResumeBuilderApp() {
                             onClick={startScratchInterview}
                             disabled={Boolean(busy)}
                           >
-                            Start interview
+                            Rewrite my experience
                           </button>
                         </div>
                       </div>
@@ -1288,7 +1337,7 @@ export default function ResumeBuilderApp() {
                     <div className="rb-bullet-block">
                       <ul>
                         {bulletCopyLines(currentRole.rewrittenBullets).map((bullet, index) => (
-                          <li key={`${currentRole.id}-${index}`}>{bullet}</li>
+                          <li key={`${currentRole.id}-${index}`}>• {bullet}</li>
                         ))}
                       </ul>
                     </div>

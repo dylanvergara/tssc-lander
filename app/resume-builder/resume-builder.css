@@ -414,7 +414,8 @@ body:has(.rb) {
 
 .rb-bullet-block ul {
   margin: 0;
-  padding: 0 0 0 1.2em;
+  padding: 0;
+  list-style: none;
   font-family: "Times New Roman", Times, serif;
   font-size: 11pt;
   line-height: 1.35;
@@ -705,7 +706,7 @@ body:has(.rb) {
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    padding: 12px 16px 12px;
+    padding: 8px 16px 8px;
   }
 
   .rb-hero {
@@ -738,7 +739,7 @@ body:has(.rb) {
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    padding: 14px;
+    padding: 10px 12px;
   }
 
   .rb-card--main,
@@ -759,16 +760,37 @@ body:has(.rb) {
     height: 100%;
   }
 
+  .rb-interview h2,
+  .rb-review h2 {
+    margin-bottom: 6px;
+  }
+
+  .rb-interview .rb-muted,
+  .rb-review .rb-muted {
+    margin: 0 0 6px;
+  }
+
   .rb-interview .rb-chat {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+    gap: 8px;
+    margin: 8px 0;
+  }
+
+  .rb-interview__composer {
+    flex: 0 0 auto;
   }
 
   .rb-interview__composer .rb-textarea,
   .rb-review .rb-textarea {
-    min-height: 72px;
+    min-height: 56px;
     resize: none;
+  }
+
+  .rb-step-interview .rb-card--main,
+  .rb-step-edit .rb-card--main {
+    min-height: 0;
   }
 
   .rb-gate {
