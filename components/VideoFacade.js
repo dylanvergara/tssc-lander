@@ -2,8 +2,14 @@
 import { useState } from 'react';
 import useYoutubeThumb from './useYoutubeThumb';
 
-export default function VideoFacade({ videoId, platform = 'youtube', title, small = false }) {
-  const [playing, setPlaying] = useState(false);
+export default function VideoFacade({ videoId, platform = 'youtube', title, small = false, playing: playingProp, onPlay, tabIndex = 0 }) {
+  const [playingState, setPlayingState] = useState(false);
+  const controlled = playingProp !== undefined;
+  const playing = controlled ? playingProp : playingState;
+  const start = () => {
+    if (controlled) onPlay?.();
+    else setPlayingState(true);
+  };
   const youtubeThumb = useYoutubeThumb(platform === 'youtube' ? videoId : '');
   const thumb =
     platform === 'youtube'
@@ -42,8 +48,8 @@ export default function VideoFacade({ videoId, platform = 'youtube', title, smal
   }
 
   return (
-    <div className="video-facade" onClick={() => setPlaying(true)} role="button" tabIndex={0}
-      onKeyDown={e => e.key === 'Enter' && setPlaying(true)}>
+    <div className="video-facade" onClick={start} role="button" tabIndex={tabIndex}
+      onKeyDown={e => e.key === 'Enter' && start()}>
       <img
         src={thumb}
         alt={title || 'Play video'}
@@ -51,7 +57,7 @@ export default function VideoFacade({ videoId, platform = 'youtube', title, smal
         loading="lazy"
       />
       <div className="video-facade__overlay">
-        <button className={`play-btn${small ? ' play-btn--sm' : ''}`} aria-label="Play video">
+        <button className={`play-btn${small ? ' play-btn--sm' : ''}`} aria-label="Play video" tabIndex={tabIndex < 0 ? -1 : 0}>
           <svg viewBox="0 0 24 24" fill="currentColor">
             <path d="M8 5v14l11-7z"/>
           </svg>

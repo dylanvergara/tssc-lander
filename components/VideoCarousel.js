@@ -2,13 +2,26 @@
 import { useRef, useState } from 'react';
 import VideoFacade from './VideoFacade';
 import useEdgeHoverScroll from './useEdgeHoverScroll';
+import useInfiniteCarousel from './useInfiniteCarousel';
+import { shiftLoopKeys } from '../lib/infinite-scroll';
 import { FALLBACK_TENK_COUNT } from '../lib/playlist-stats';
 
-function CarouselCard({ vid }) {
-  const [open, setOpen] = useState(false);
+const LOOP_COPIES = [0, 1, 2];
+
+function playKey(copy, id) {
+  return `${copy}|${id}`;
+}
+
+function CarouselCard({ vid, copy, anchor, open, onToggle, playing, onPlay }) {
+  const primary = copy === 1;
   return (
-    <div className="carousel-card">
-      {/* Top: milestone + before */}
+    <div
+      className="carousel-card"
+      data-loop-copy={copy}
+      data-loop-key={vid.id}
+      {...(anchor ? { 'data-loop-anchor': String(copy) } : {})}
+      aria-hidden={primary ? undefined : true}
+    >
       <div className="carousel-card__text">
         <div className="carousel-card__milestone">{vid.label}</div>
         <div className="carousel-card__before">
@@ -21,7 +34,8 @@ function CarouselCard({ vid }) {
         <div className="carousel-card__bio-section">
           <button
             className="carousel-card__readmore"
-            onClick={(e) => { e.stopPropagation(); setOpen(o => !o); }}
+            tabIndex={primary ? 0 : -1}
+            onClick={(e) => { e.stopPropagation(); onToggle(vid.id); }}
           >
             {open ? 'Read less ▲' : 'Read more ▼'}
           </button>
@@ -31,9 +45,16 @@ function CarouselCard({ vid }) {
         </div>
       )}
 
-      {/* Bottom: video always flush to card bottom */}
       <div className="carousel-card__video">
-        <VideoFacade videoId={vid.videoId} platform={vid.platform} title={vid.label} small />
+        <VideoFacade
+          videoId={vid.videoId}
+          platform={vid.platform}
+          title={vid.label}
+          small
+          playing={playing}
+          onPlay={() => onPlay(vid.id, copy)}
+          tabIndex={primary ? 0 : -1}
+        />
       </div>
     </div>
   );
@@ -41,10 +62,49 @@ function CarouselCard({ vid }) {
 
 export default function VideoCarousel({ data, carouselIndex, tenkCount = FALLBACK_TENK_COUNT }) {
   const carousel = data.testimonialCarousels[carouselIndex];
+  const videos = carousel?.videos || [];
   const wrapRef = useRef(null);
   const trackRef = useRef(null);
+  const [openIds, setOpenIds] = useState(() => new Set());
+  const [playing, setPlaying] = useState(() => new Set());
+
+  const onShift = (copyShift, { transfer }) => {
+    setPlaying((prev) => {
+      if (prev.size === 0) return prev;
+      if (!transfer) return new Set();
+      const next = shiftLoopKeys(prev, copyShift);
+      if (next.size === prev.size && [...next].every((key) => prev.has(key))) return prev;
+      return next;
+    });
+  };
+
   useEdgeHoverScroll(wrapRef, trackRef);
+  useInfiniteCarousel(wrapRef, trackRef, {
+    enabled: videos.length > 0,
+    resetKey: videos.map((vid) => vid.id).join(','),
+    onShift,
+  });
+
   if (!carousel) return null;
+
+  const toggle = (id) => {
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const play = (id, copy) => {
+    setPlaying((prev) => {
+      const key = playKey(copy, id);
+      if (prev.has(key)) return prev;
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
+  };
 
   return (
     <section className="carousel-section">
@@ -56,15 +116,26 @@ export default function VideoCarousel({ data, carouselIndex, tenkCount = FALLBAC
       </div>
 
       <div className="carousel-track-wrap reveal reveal--delay-1" ref={wrapRef}>
+        <div className="loop-mask" aria-hidden="true" />
         <div
           className="carousel-track"
           ref={trackRef}
+          role="region"
+          aria-label={carousel.headline}
           style={{ paddingLeft: 'max(20px, calc((100vw - var(--col)) / 2))' }}
         >
-          {carousel.videos.map((vid) => (
-            <CarouselCard key={vid.id} vid={vid} />
-          ))}
-          <div style={{ flexShrink: 0, width: '20px' }} />
+          {LOOP_COPIES.map((copy) => videos.map((vid, index) => (
+            <CarouselCard
+              key={`${copy}-${vid.id}`}
+              vid={vid}
+              copy={copy}
+              anchor={index === 0}
+              open={openIds.has(vid.id)}
+              onToggle={toggle}
+              playing={playing.has(playKey(copy, vid.id))}
+              onPlay={play}
+            />
+          )))}
         </div>
       </div>
 
