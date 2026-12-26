@@ -679,7 +679,7 @@ body:has(.rb) {
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 769px) {
   html:has(.rb),
   body:has(.rb) {
     height: 100dvh;
@@ -841,13 +841,143 @@ body:has(.rb) {
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1100px) {
+  .rb-wrap {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .rb-card {
+    padding: 12px;
+  }
+
+  .rb-row {
+    gap: 6px;
+  }
+
+  .rb-btn {
+    padding: 9px 12px;
+  }
+}
+
+@media (max-height: 700px) and (min-width: 769px) {
+  .rb-nav {
+    min-height: 40px;
+    padding: 6px 12px;
+  }
+
+  .rb-wrap {
+    padding: 6px 12px 6px;
+  }
+
+  .rb-card {
+    padding: 8px 10px;
+  }
+
+  .rb-interview h2,
+  .rb-review h2 {
+    margin-bottom: 4px;
+    font-size: 15px;
+  }
+
+  .rb-interview .rb-muted,
+  .rb-review .rb-muted {
+    margin: 0 0 4px;
+    font-size: 12px;
+  }
+
+  .rb-interview .rb-chat {
+    gap: 6px;
+    margin: 6px 0;
+  }
+
+  .rb-interview__composer .rb-textarea,
+  .rb-review .rb-textarea {
+    min-height: 44px;
+  }
+
+  .rb-bullet-block {
+    margin: 8px 0;
+    padding: 10px 12px;
+  }
+
+  .rb-btn {
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 768px) {
+  html:has(.rb),
+  body:has(.rb) {
+    height: auto;
+    overflow: auto;
+  }
+
   .rb {
     min-height: 100dvh;
-    overflow: auto;
+    height: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 
   .rb-wrap {
     padding: 16px 14px 32px;
+    overflow: visible;
+    max-width: 100%;
+  }
+
+  .rb-grid {
+    grid-template-columns: 1fr;
+    overflow: visible;
+  }
+
+  .rb-card,
+  .rb-card--main,
+  .rb-card--side {
+    overflow: visible;
+    max-width: 100%;
+  }
+
+  .rb-row,
+  .rb-copy-row,
+  .rb-modes {
+    width: 100%;
+  }
+
+  .rb-btn {
+    flex: 1 1 160px;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .rb-interview .rb-chat,
+  .rb-chat {
+    min-height: 240px;
+    max-height: 45vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .rb-turn.is-condensed .rb-turn__preview {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rb-bullet-block {
+    overflow-x: hidden;
+    padding: 14px 12px;
+  }
+
+  .rb-bullet-block li {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .rb-input,
+  .rb-textarea,
+  .rb-select {
+    max-width: 100%;
   }
 }

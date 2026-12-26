@@ -72,6 +72,8 @@ export async function POST(request) {
       model: telemetry.model || null,
       reasoningEffort: telemetry.reasoningEffort || null,
       latencyMs: telemetry.latencyMs || Date.now() - startedAt,
+      attemptModels: Array.isArray(telemetry.attemptModels) ? telemetry.attemptModels : [],
+      attemptLatencies: Array.isArray(telemetry.attemptLatencies) ? telemetry.attemptLatencies : [],
       readyToGenerate: true,
       bulletWidthsPx: bulletsWithPeriods.map((item) => item.widthPx),
       overflow,
@@ -82,7 +84,16 @@ export async function POST(request) {
       overflow,
     });
   } catch (error) {
-    console.error('[resume-builder] generate failed', error);
+    const failure = {
+      route: '/generate',
+      roleTitle: role.title,
+      status: error.status || 502,
+      attemptModels: Array.isArray(error.attemptModels) ? error.attemptModels : [],
+      attemptLatencies: Array.isArray(error.attemptLatencies) ? error.attemptLatencies : [],
+      latencyMs: error.latencyMs || Date.now() - startedAt,
+    };
+    logResumeBuilderEvent(failure);
+    console.error('[resume-builder] generate failed', failure);
     return json(error.status || 502, {
       error: error.message || (revising ? 'Could not update the bullets.' : 'Could not generate bullets.'),
     });

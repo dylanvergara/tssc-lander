@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { fetchWithRetry } from '../../lib/resume-builder/client-fetch.js';
 import { stripInterviewQuestionNumbering } from '../../lib/resume-builder/interview-turn.js';
 import VoiceMemoButton from './VoiceMemo';
 
@@ -46,7 +47,7 @@ function clientOverflowGate(text) {
 async function api(path, options = {}) {
   const { timeoutMs = CLIENT_FETCH_TIMEOUT_MS, headers, ...rest } = options;
   try {
-    const response = await fetch(path, {
+    const response = await fetchWithRetry(path, {
       credentials: 'include',
       ...rest,
       signal: AbortSignal.timeout(timeoutMs),

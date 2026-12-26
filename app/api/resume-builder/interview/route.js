@@ -58,6 +58,7 @@ export async function POST(request) {
       model: null,
       reasoningEffort: null,
       latencyMs: 0,
+      callLatencyMs: [],
       readyToGenerate: true,
     });
     return json(200, closed);
@@ -77,6 +78,8 @@ export async function POST(request) {
       reasoningEffort: telemetry.reasoningEffort || null,
       latencyMs: Date.now() - startedAt,
       callLatencyMs: callTelemetry,
+      attemptModels: Array.isArray(telemetry.attemptModels) ? telemetry.attemptModels : [],
+      attemptLatencies: Array.isArray(telemetry.attemptLatencies) ? telemetry.attemptLatencies : [],
       readyToGenerate: Boolean(turn.readyToGenerate),
     });
     return json(200, {
@@ -175,7 +178,17 @@ export async function POST(request) {
     }
     return respond(turn, result);
   } catch (error) {
-    console.error('[resume-builder] interview failed', error);
+    const failure = {
+      route: '/interview',
+      roleTitle: role.title,
+      status: error.status || 502,
+      attemptModels: Array.isArray(error.attemptModels) ? error.attemptModels : [],
+      attemptLatencies: Array.isArray(error.attemptLatencies) ? error.attemptLatencies : [],
+      latencyMs: error.latencyMs || Date.now() - startedAt,
+      callLatencyMs: callTelemetry,
+    };
+    logResumeBuilderEvent(failure);
+    console.error('[resume-builder] interview failed', failure);
     return json(error.status || 502, { error: error.message || 'Could not continue the interview.' });
   }
 }
