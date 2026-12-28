@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import { WEBINARS, registerPath } from './lib/webinar';
+import { WEBINARS, getCurrentWebinar, registerPath } from './lib/webinar';
 
-// Past and unknown webinar slugs are not pages. Send both the register and
-// confirmation URLs to the current register page so old email and social
-// links still land on a live training. Live slugs are served as usual.
+// Past and unknown webinar slugs are not pages. When a live training is set,
+// send both the register and confirmation URLs to the current register page so
+// old email and social links still land on it. When no webinar is active,
+// those URLs 404. Live slugs are served as usual.
 export function middleware(request) {
   const { pathname } = request.nextUrl;
   const match = pathname.match(/^\/webinar\/(?:register|confirmation)\/([^/]+)\/?$/);
@@ -11,6 +12,10 @@ export function middleware(request) {
 
   const slug = decodeURIComponent(match[1]);
   if (WEBINARS[slug]) return NextResponse.next();
+
+  if (!getCurrentWebinar()) {
+    return new NextResponse('Not found', { status: 404 });
+  }
 
   const url = request.nextUrl.clone();
   url.pathname = registerPath();
