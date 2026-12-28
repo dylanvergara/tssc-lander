@@ -24,7 +24,7 @@ Be conversational, direct, and honest. Keep answers concise (2-4 sentences). Don
 export default function Chatbot({ ctaUrl }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { role: 'bot', text: 'Hey! I can answer questions about TSSC — results, process, what to expect. What do you want to know?' }
+    { role: 'bot', text: 'Hey! I can answer questions about TSSC: results, process, what to expect. What do you want to know?' }
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -60,7 +60,7 @@ export default function Chatbot({ ctaUrl }) {
       });
 
       const data = await res.json();
-      const reply = data?.content?.[0]?.text || "I'm not sure about that one — best to book a call with the team.";
+      const reply = data?.content?.[0]?.text || "I'm not sure about that one. Best to book a call with the team.";
       setMessages(m => [...m, { role: 'bot', text: reply }]);
     } catch {
       setMessages(m => [...m, { role: 'bot', text: "Something went wrong on my end. Try asking again or book a call." }]);

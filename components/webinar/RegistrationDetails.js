@@ -45,7 +45,7 @@ export default function RegistrationDetails({ line, when }) {
     setName(readPassed().name);
   }, []);
 
-  const text = name ? `You're in, ${name} · ${when}` : line;
+  const text = name ? `You're in, ${name} | ${when}` : line;
 
   return <p className="wb-confirm__when">{text}</p>;
 }

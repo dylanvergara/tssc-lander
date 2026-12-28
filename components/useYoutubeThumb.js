@@ -9,7 +9,7 @@ export function youtubeThumbUrl(videoId, quality) {
 
 /**
  * YouTube's maxresdefault is often a 120×90 grey stub (HTTP 404 + JPEG body)
- * when the upload has no true maxres. Never paint that — start on hqdefault
+ * when the upload has no true maxres. Never paint that: start on hqdefault
  * (always a real frame) and only upgrade to maxres after a width check.
  */
 export default function useYoutubeThumb(videoId) {

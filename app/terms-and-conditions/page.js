@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 export const metadata = {
-  title: 'Terms & Conditions — The Serial Sales Community',
+  title: 'Terms & Conditions | The Serial Sales Community',
   description: 'Terms and Conditions for The Serial Sales Community.',
 };
 
@@ -19,7 +19,7 @@ export default function TermsAndConditions() {
           <div className="legal-header">
             <p className="legal-meta">The Serial Sales Community</p>
             <h1 className="legal-title">Terms &amp; Conditions</h1>
-            <p className="legal-meta">Effective Date: May 22, 2026 &nbsp;·&nbsp; Last Updated: May 22, 2026</p>
+            <p className="legal-meta">Effective Date: May 22, 2026 &nbsp;|&nbsp; Last Updated: May 22, 2026</p>
           </div>
 
           <h2>1. Agreement to Terms</h2>
@@ -148,7 +148,7 @@ export default function TermsAndConditions() {
         <p>© {new Date().getFullYear()} Serial Sales LLC. All rights reserved.</p>
         <div className="legal-footer__links">
           <Link href="/privacy-policy">Privacy Policy</Link>
-          <span>·</span>
+          <span>|</span>
           <a href="mailto:dylan@serialsales.co">Contact</a>
         </div>
       </footer>
