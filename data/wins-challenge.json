@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T15:00:00.000Z",
+  "generatedAt": "2026-12-28T15:00:00.000Z",
   "tiers": {
     "Life Changer": 7,
     "Record Breaker": 6,
@@ -7123,6 +7123,13 @@
           "entries": []
         },
         {
+          "memberId": "61984189",
+          "name": "Daniel P.",
+          "avatarUrl": "/images/wins-members/61984189.png",
+          "points": 4,
+          "entries": []
+        },
+        {
           "memberId": "59361619",
           "name": "Ryan Z.",
           "avatarUrl": "/images/wins-members/59361619.jpg",
@@ -7134,6 +7141,13 @@
           "name": "Vibol T.",
           "avatarUrl": "/images/wins-members/60615094.png",
           "points": 4,
+          "entries": []
+        },
+        {
+          "memberId": "66048820",
+          "name": "Adam L.",
+          "avatarUrl": "/images/wins-members/66048820.jpg",
+          "points": 1,
           "entries": []
         },
         {
@@ -7172,7 +7186,7 @@
       "Display names are first name + last initial only.",
       "November 2026 final tally corrected after Athar I.'s double tag was removed: 23 members, 160 entries, 42 posts. Post 38918464 kept Commission Earned (4); the Life Changer tag was the duplicate. Each entry is the highest point topic on a Wins Channel post from November 1 through November 30, America/Chicago. Entry points add up to each member total.",
       "November 2026 winner is Michael, called from the live spin. Not inferred from the leaderboard. Prize stays 72x40 whiteboard + $50 Best Buy card.",
-      "December 2026 prize is an annual subscription to your AI tool or LLM of choice. No dollar cap. Month-to-date tally through December 21: 14 members, 74 entries. Points only, no win-type tags. Point values are unchanged. Michael is member 58095956, the November winner, not another Michael."
+      "December 2026 prize is an annual subscription to your AI tool or LLM of choice. No dollar cap. Month-to-date tally through December 28: 16 members, 79 entries from 19 posts. Points only, no win-type tags. Point values are unchanged. Michael is member 58095956, the November winner, not another Michael."
     ]
   }
 }
